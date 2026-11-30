@@ -109,11 +109,17 @@ export function applyClientDefaults({
 
 /**
  * Build the extras payload when saving the current form as a client.
+ *
+ * `previous` keeps a configured due day when the current due date was only
+ * clamped by a short month (e.g. preference 31 → Feb 28 must not overwrite 31).
  */
-export function clientExtrasFromForm(values: InvoiceType): {
+export function clientExtrasFromForm(
+    values: InvoiceType,
+    previous?: { defaultDueDay?: number }
+): {
     defaultCurrency?: string;
     defaultDueDay?: number;
-    defaultUnitPrice?: number;
+    defaultUnitPrice?: number | undefined;
     quantityUnit?: string;
 } {
     const due = values.details?.dueDate as unknown;
@@ -125,8 +131,18 @@ export function clientExtrasFromForm(values: InvoiceType): {
         }
     }
 
+    const previousDay = previous?.defaultDueDay;
+    if (
+        typeof previousDay === "number" &&
+        typeof defaultDueDay === "number" &&
+        defaultDueDay < previousDay
+    ) {
+        defaultDueDay = previousDay;
+    }
+
     const firstRate = Number(values.details?.items?.[0]?.unitPrice);
-    const defaultUnitPrice = Number.isFinite(firstRate) && firstRate !== 0
+    // Zero is a valid saved rate; only omit when the value is not a number.
+    const defaultUnitPrice = Number.isFinite(firstRate)
         ? firstRate
         : undefined;
 

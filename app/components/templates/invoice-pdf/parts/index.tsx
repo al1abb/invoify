@@ -178,8 +178,6 @@ export function PartyBlock({
                 {party.country && (
                     <>
                         {(party.zipCode || party.city) && <br />}
-                        {!(party.zipCode || party.city) &&
-                            party.address && <br />}
                         {party.country}
                     </>
                 )}

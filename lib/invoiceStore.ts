@@ -22,7 +22,8 @@ export async function writeSavedInvoices(
 export type ClientAggregate = {
     name: string;
     invoiceCount: number;
-    totalAmount: number;
+    /** Totals keyed by currency code — never summed across currencies. */
+    totalsByCurrency: Record<string, number>;
     currencies: string[];
 };
 
@@ -33,23 +34,22 @@ export function aggregateInvoicesForClient(
 ): ClientAggregate {
     const needle = clientName.trim().toLowerCase();
     let invoiceCount = 0;
-    let totalAmount = 0;
-    const currencies = new Set<string>();
+    const totalsByCurrency: Record<string, number> = {};
 
     for (const invoice of invoices) {
         const name = invoice.receiver?.name?.trim().toLowerCase() ?? "";
         if (name !== needle) continue;
         invoiceCount += 1;
-        totalAmount += Number(invoice.details?.totalAmount) || 0;
-        if (invoice.details?.currency) {
-            currencies.add(invoice.details.currency);
-        }
+        const currency = invoice.details?.currency?.trim() || "—";
+        const amount = Number(invoice.details?.totalAmount) || 0;
+        totalsByCurrency[currency] =
+            (totalsByCurrency[currency] ?? 0) + amount;
     }
 
     return {
         name: clientName,
         invoiceCount,
-        totalAmount,
-        currencies: Array.from(currencies),
+        totalsByCurrency,
+        currencies: Object.keys(totalsByCurrency),
     };
 }

@@ -108,8 +108,15 @@ const PartyPicker = ({ kind }: { kind: PartyKind }) => {
     const handleSave = useCallback(async () => {
         const values = getValues();
         const party = values[kind];
+        const previous = parties.find(
+            (entry) =>
+                entry.name.trim().toLowerCase() ===
+                party.name.trim().toLowerCase()
+        );
         const extras =
-            kind === "receiver" ? clientExtrasFromForm(values) : {};
+            kind === "receiver"
+                ? clientExtrasFromForm(values, previous)
+                : {};
         setParties(
             await saveParty(kind, {
                 ...party,
@@ -117,7 +124,7 @@ const PartyPicker = ({ kind }: { kind: PartyKind }) => {
             })
         );
         partySaved(kind, party.name);
-    }, [getValues, kind, partySaved]);
+    }, [getValues, kind, parties, partySaved]);
 
     const handlePick = useCallback(
         async (party: SavedParty) => {
