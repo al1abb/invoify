@@ -1701,10 +1701,16 @@ test.describe("billing defaults and library pages", () => {
         });
 
         // Defaults are applied asynchronously after mount (preferences + dates).
-        await expect(page.getByText(issueLabel, { exact: true })).toBeVisible({
-            timeout: 8000,
-        });
-        await expect(page.getByText(dueLabel, { exact: true })).toBeVisible();
+        // On the 15th both labels match — assert counts instead of strict unique text.
+        await expect(page.getByRole("button", { name: issueLabel })).toHaveCount(
+            issueLabel === dueLabel ? 2 : 1,
+            { timeout: 8000 }
+        );
+        if (issueLabel !== dueLabel) {
+            await expect(
+                page.getByRole("button", { name: dueLabel })
+            ).toHaveCount(1);
+        }
 
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
@@ -1881,7 +1887,7 @@ test.describe("billing defaults and library pages", () => {
         await page.goto("/en/clients");
         await expect(page.getByRole("heading", { name: /clients/i })).toBeVisible();
         await expect(page.getByText("Onuia LLC")).toBeVisible();
-        await expect(page.getByText("282")).toBeVisible();
+        await expect(page.getByText(/282(\.00)?\s*USD/)).toBeVisible();
 
         await page.goto("/en/invoices");
         await expect(page.getByRole("heading", { name: /invoices/i })).toBeVisible();
