@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
+import { useFormContext } from "react-hook-form";
 
 import { BaseButton } from "@/app/components";
 import {
@@ -18,14 +19,7 @@ import { useTranslationContext } from "@/contexts/TranslationContext";
 import { useInvoiceContext } from "@/contexts/InvoiceContext";
 import useToasts from "@/hooks/useToasts";
 
-import {
-    aggregateInvoicesForClient,
-} from "@/lib/invoiceStore";
-import {
-    deleteParty,
-    readParties,
-    type SavedParty,
-} from "@/lib/partyStore";
+import { applyClientDefaults } from "@/lib/applyClientDefaults";
 import {
     defaultDueDate,
     defaultIssueDate,
@@ -33,18 +27,27 @@ import {
     nextInvoiceNumberForClient,
     resolveDueDay,
 } from "@/lib/invoiceDefaults";
-import { applyClientDefaults } from "@/lib/applyClientDefaults";
+import { aggregateInvoicesForClient } from "@/lib/invoiceStore";
+import {
+    deleteParty,
+    readParties,
+    type SavedParty,
+} from "@/lib/partyStore";
 import { readPreferences } from "@/lib/preferencesStore";
 import { formatNumberWithCommas } from "@/lib/helpers";
+import { removeSecure } from "@/lib/secureStore";
+import {
+    FORM_DEFAULT_VALUES,
+    LOCAL_STORAGE_INVOICE_DRAFT_KEY,
+} from "@/lib/variables";
 
-import { useFormContext } from "react-hook-form";
 import type { InvoiceType } from "@/types";
 import { Trash2, FilePlus } from "lucide-react";
 
 const ClientsPage = () => {
     const { _t } = useTranslationContext();
-    const { savedInvoices } = useInvoiceContext();
-    const { setValue, getValues } = useFormContext<InvoiceType>();
+    const { savedInvoices, removeFinalPdf } = useInvoiceContext();
+    const { reset, setValue, getValues } = useFormContext<InvoiceType>();
     const { partyRemoved } = useToasts();
     const router = useRouter();
 
@@ -74,35 +77,41 @@ const ClientsPage = () => {
 
     const handleNewInvoice = async (client: SavedParty) => {
         const preferences = await readPreferences();
+        const issue = defaultIssueDate();
+        const dueDay = resolveDueDay(
+            client.defaultDueDay,
+            preferences.defaultDueDay
+        );
+
+        removeFinalPdf();
+        // Start from a blank invoice so previous draft contents cannot leak in.
+        reset({
+            ...FORM_DEFAULT_VALUES,
+            details: {
+                ...FORM_DEFAULT_VALUES.details,
+                invoiceDate: issue as unknown as string,
+                dueDate: defaultDueDate(issue, dueDay) as unknown as string,
+                invoiceNumber: nextInvoiceNumberForClient(
+                    invoicePrefixFromName(client.name),
+                    savedInvoices
+                ),
+                rounding:
+                    preferences.defaultRounding ??
+                    FORM_DEFAULT_VALUES.details.rounding,
+            },
+        });
+        await removeSecure(LOCAL_STORAGE_INVOICE_DRAFT_KEY);
+
         applyClientDefaults({
             party: client,
             savedInvoices,
             preferences,
             setValue,
             forceInvoiceNumber: true,
+            issueDate: issue,
             getInvoiceNumber: () => getValues("details.invoiceNumber"),
         });
-        // Ensure dates even if apply left issue date alone
-        const issue = defaultIssueDate();
-        setValue("details.invoiceDate", issue as unknown as string, {
-            shouldDirty: true,
-        });
-        setValue(
-            "details.dueDate",
-            defaultDueDate(
-                issue,
-                resolveDueDay(client.defaultDueDay, preferences.defaultDueDay)
-            ) as unknown as string,
-            { shouldDirty: true }
-        );
-        setValue(
-            "details.invoiceNumber",
-            nextInvoiceNumberForClient(
-                invoicePrefixFromName(client.name),
-                savedInvoices
-            ),
-            { shouldDirty: true }
-        );
+
         router.push("/");
     };
 
@@ -168,9 +177,22 @@ const ClientsPage = () => {
                                     </TableCell>
                                     <TableCell>{stats.invoiceCount}</TableCell>
                                     <TableCell>
-                                        {formatNumberWithCommas(
-                                            Number(stats.totalAmount.toFixed(2))
-                                        )}
+                                        {stats.currencies.length === 0
+                                            ? "—"
+                                            : stats.currencies
+                                                  .map((currency) => {
+                                                      const total =
+                                                          stats
+                                                              .totalsByCurrency[
+                                                              currency
+                                                          ] ?? 0;
+                                                      return `${formatNumberWithCommas(
+                                                          Number(
+                                                              total.toFixed(2)
+                                                          )
+                                                      )} ${currency}`;
+                                                  })
+                                                  .join(" · ")}
                                     </TableCell>
                                     <TableCell>
                                         {client.defaultCurrency ||

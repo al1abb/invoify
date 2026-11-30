@@ -15,6 +15,8 @@ import {
     TableRow,
 } from "@/components/ui/table";
 
+import { useLocale } from "next-intl";
+
 import { useInvoiceContext } from "@/contexts/InvoiceContext";
 import { useTranslationContext } from "@/contexts/TranslationContext";
 import { toast } from "@/components/ui/use-toast";
@@ -28,7 +30,9 @@ import { Download, Trash2, FolderOpen } from "lucide-react";
 
 const InvoicesPage = () => {
     const { _t } = useTranslationContext();
-    const { savedInvoices, deleteInvoice } = useInvoiceContext();
+    const locale = useLocale();
+    const { savedInvoices, deleteInvoice, removeFinalPdf } =
+        useInvoiceContext();
     const { reset } = useFormContext<InvoiceType>();
     const router = useRouter();
 
@@ -52,6 +56,8 @@ const InvoicesPage = () => {
         ) as unknown as string;
         selected.details.invoiceLogo = "";
         selected.details.signature = { data: "" };
+        // reset() does not emit a watch "change", so clear the previous PDF.
+        removeFinalPdf();
         reset(selected);
         router.push("/");
     };
@@ -67,7 +73,7 @@ const InvoicesPage = () => {
     const formatDate = (value: unknown) => {
         try {
             return new Date(value as string).toLocaleDateString(
-                "en-US",
+                locale,
                 DATE_OPTIONS
             );
         } catch {

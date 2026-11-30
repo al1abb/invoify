@@ -585,7 +585,9 @@ export const InvoiceContextProvider = ({
           return;
         }
 
-        // Reset form with imported data
+        // Drop any PDF from the previous invoice — reset() does not emit
+        // a watch "change", so the blob would otherwise stick around.
+        setInvoicePdf(new Blob());
         reset(importedData);
       } catch (error) {
         console.error("Error parsing JSON file:", error);
