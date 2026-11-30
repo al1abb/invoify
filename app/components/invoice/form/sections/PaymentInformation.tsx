@@ -22,27 +22,67 @@ const PaymentInformation = () => {
         control,
         name: "details.paymentInformation.accountName",
     });
+    const invoiceNumber = useWatch({
+        control,
+        name: "details.invoiceNumber",
+    });
 
     /*
-     * Default account name to the sender once, and keep following the sender
-     * while the account name is still empty or still matches the previous
-     * sender name (so we never clobber a manual edit).
+     * Default account name to the sender, but only while we still "own" the
+     * field. Loaded/imported values are never treated as auto-filled. Clearing
+     * the field releases ownership so the sender is not forced back in.
      */
-    const lastAutoName = useRef<string>("");
+    const owned = useRef(false);
+    const lastAutoName = useRef("");
+    const bootstrapped = useRef(false);
+
+    // New / loaded / imported invoice — drop ownership of the previous fill.
+    useEffect(() => {
+        owned.current = false;
+        lastAutoName.current = "";
+        bootstrapped.current = false;
+    }, [invoiceNumber]);
 
     useEffect(() => {
         const name = (senderName ?? "").trim();
-        if (!name) return;
-
         const current = (accountName ?? "").trim();
-        const shouldFill =
-            !current || current === lastAutoName.current;
 
-        if (shouldFill) {
+        if (!bootstrapped.current) {
+            bootstrapped.current = true;
+            if (current) {
+                // Draft or loaded invoice already has a value — leave it alone.
+                owned.current = false;
+                return;
+            }
+        }
+
+        if (owned.current) {
+            if (current === "") {
+                // User cleared the auto-fill — stop following the sender.
+                owned.current = false;
+                lastAutoName.current = "";
+                return;
+            }
+            if (current !== lastAutoName.current) {
+                // User typed something else.
+                owned.current = false;
+                return;
+            }
+            if (!name) return;
             setValue("details.paymentInformation.accountName", name, {
                 shouldDirty: false,
             });
             lastAutoName.current = name;
+            return;
+        }
+
+        // Not owned: fill only an empty field.
+        if (!current && name) {
+            setValue("details.paymentInformation.accountName", name, {
+                shouldDirty: false,
+            });
+            lastAutoName.current = name;
+            owned.current = true;
         }
     }, [senderName, accountName, setValue]);
 
