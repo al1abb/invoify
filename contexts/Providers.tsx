@@ -36,6 +36,14 @@ import {
   dirForLocale,
 } from "@/lib/variables";
 
+// Defaults
+import {
+  defaultDueDate,
+  defaultIssueDate,
+  resolveDueDay,
+} from "@/lib/invoiceDefaults";
+import { readPreferences } from "@/lib/preferencesStore";
+
 // Helpers
 /**
  * Restores the saved draft. Async because the draft is encrypted at rest —
@@ -67,6 +75,27 @@ const readDraft = async (): Promise<InvoiceType | null> => {
   return parsed as unknown as InvoiceType;
 };
 
+/** Seed issue/due dates when starting from empty defaults (no draft). */
+const withDefaultDates = async (
+  values: typeof FORM_DEFAULT_VALUES
+): Promise<InvoiceType> => {
+  const preferences = await readPreferences();
+  const issue = defaultIssueDate();
+  const dueDay = resolveDueDay(undefined, preferences.defaultDueDay);
+  return {
+    ...values,
+    details: {
+      ...values.details,
+      invoiceDate: issue as unknown as string,
+      dueDate: defaultDueDate(issue, dueDay) as unknown as string,
+      rounding:
+        preferences.defaultRounding ?? values.details.rounding,
+      subTotal: 0,
+      totalAmount: 0,
+    },
+  } as unknown as InvoiceType;
+};
+
 type ProvidersProps = {
   children: React.ReactNode;
 };
@@ -91,14 +120,34 @@ const Providers = ({ children }: ProvidersProps) => {
     mode: "onTouched",
   });
 
-  // Hydrate once on mount
+  // Hydrate once on mount — draft if present, otherwise today + due-day default.
   useEffect(() => {
     let active = true;
-    readDraft().then((draft) => {
-      if (active && draft) {
+    (async () => {
+      const draft = await readDraft();
+      if (!active) return;
+      if (draft) {
+        const details = draft.details ?? ({} as InvoiceType["details"]);
+        if (!details.invoiceDate) {
+          const preferences = await readPreferences();
+          const issue = defaultIssueDate();
+          const dueDay = resolveDueDay(undefined, preferences.defaultDueDay);
+          details.invoiceDate = issue as unknown as InvoiceType["details"]["invoiceDate"];
+          if (!details.dueDate) {
+            details.dueDate = defaultDueDate(
+              issue,
+              dueDay
+            ) as unknown as InvoiceType["details"]["dueDate"];
+          }
+          draft.details = details;
+        }
         form.reset(draft, { keepDefaultValues: false });
+        return;
       }
-    });
+      form.reset(await withDefaultDates(FORM_DEFAULT_VALUES), {
+        keepDefaultValues: false,
+      });
+    })();
     return () => {
       active = false;
     };

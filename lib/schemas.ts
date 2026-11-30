@@ -21,7 +21,24 @@ const imageDataUrl = z
         message: "Logo must be an embedded image",
     });
 
-// TODO: Refactor some of the validators. Ex: name and zipCode or address and country have same rules
+/** Empty string or a plausible email — contact details are optional. */
+const optionalEmail = z
+    .string()
+    .max(50, { message: "Must be at most 50 characters" })
+    .refine(
+        (value) => value === "" || z.string().email().safeParse(value).success,
+        { message: "Email must be a valid email" }
+    );
+
+const optionalPhone = z
+    .string()
+    .max(50, { message: "Must be between 1 and 50 characters" });
+
+const optionalCode = z
+    .string()
+    .max(50, { message: "Must be at most 50 characters" })
+    .optional();
+
 // Field Validators
 const fieldValidators = {
     name: z
@@ -31,7 +48,7 @@ const fieldValidators = {
     address: z
         .string()
         .min(2, { message: "Must be at least 2 characters" })
-        .max(70, { message: "Must be between 2 and 70 characters" }),
+        .max(200, { message: "Must be between 2 and 200 characters" }),
     zipCode: z
         .string()
         .min(2, { message: "Must be between 2 and 20 characters" })
@@ -44,17 +61,8 @@ const fieldValidators = {
         .string()
         .min(1, { message: "Must be between 1 and 70 characters" })
         .max(70, { message: "Must be between 1 and 70 characters" }),
-    email: z
-        .string()
-        .email({ message: "Email must be a valid email" })
-        .min(5, { message: "Must be between 5 and 30 characters" })
-        .max(30, { message: "Must be between 5 and 30 characters" }),
-    phone: z
-        .string()
-        .min(1, { message: "Must be between 1 and 50 characters" })
-        .max(50, {
-            message: "Must be between 1 and 50 characters",
-        }),
+    email: optionalEmail,
+    phone: optionalPhone,
 
     /*
      * Dates.
@@ -71,14 +79,20 @@ const fieldValidators = {
             new Date(date).toLocaleDateString("en-US", DATE_OPTIONS)
         ),
 
-    // Items
+    // Items — quantity must be non-zero; unitPrice may be negative (credits).
     quantity: z.coerce
         .number()
-        .gt(0, { message: "Must be a number greater than 0" }),
+        .refine((n) => n !== 0 && Number.isFinite(n), {
+            message: "Must be a non-zero number",
+        }),
     unitPrice: z.coerce
         .number()
-        .gt(0, { message: "Must be a number greater than 0" })
-        .lte(Number.MAX_SAFE_INTEGER, { message: `Must be ≤ ${Number.MAX_SAFE_INTEGER}` }),
+        .lte(Number.MAX_SAFE_INTEGER, {
+            message: `Must be ≤ ${Number.MAX_SAFE_INTEGER}`,
+        })
+        .gte(-Number.MAX_SAFE_INTEGER, {
+            message: `Must be ≥ ${-Number.MAX_SAFE_INTEGER}`,
+        }),
 
     // Strings
     string: z.string(),
@@ -100,27 +114,65 @@ const CustomInputSchema = z.object({
     value: z.string(),
 });
 
-const InvoiceSenderSchema = z.object({
+/**
+ * When the user opts into a single-line address (or leaves zip/city/country
+ * blank), only name + address are required. Otherwise the structured fields
+ * still need values.
+ */
+const refinePartyAddress = (
+    data: {
+        useSimpleAddress?: boolean;
+        zipCode: string;
+        city: string;
+        country: string;
+    },
+    ctx: z.RefinementCtx
+) => {
+    const simple =
+        data.useSimpleAddress === true ||
+        (!data.zipCode.trim() && !data.city.trim() && !data.country.trim());
+
+    if (simple) return;
+
+    if (data.zipCode.trim().length < 2) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Must be between 2 and 20 characters",
+            path: ["zipCode"],
+        });
+    }
+    if (data.city.trim().length < 1) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Must be between 1 and 50 characters",
+            path: ["city"],
+        });
+    }
+    if (data.country.trim().length < 1) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Must be between 1 and 70 characters",
+            path: ["country"],
+        });
+    }
+};
+
+const PartyFieldsSchema = z.object({
     name: fieldValidators.name,
     address: fieldValidators.address,
-    zipCode: fieldValidators.zipCode,
-    city: fieldValidators.city,
-    country: fieldValidators.country,
+    zipCode: z.string().max(20),
+    city: z.string().max(50),
+    country: z.string().max(70),
     email: fieldValidators.email,
     phone: fieldValidators.phone,
+    companyCode: optionalCode,
+    vatCode: optionalCode,
+    useSimpleAddress: z.boolean().optional(),
     customInputs: z.array(CustomInputSchema).optional(),
 });
 
-const InvoiceReceiverSchema = z.object({
-    name: fieldValidators.name,
-    address: fieldValidators.address,
-    zipCode: fieldValidators.zipCode,
-    city: fieldValidators.city,
-    country: fieldValidators.country,
-    email: fieldValidators.email,
-    phone: fieldValidators.phone,
-    customInputs: z.array(CustomInputSchema).optional(),
-});
+const InvoiceSenderSchema = PartyFieldsSchema.superRefine(refinePartyAddress);
+const InvoiceReceiverSchema = PartyFieldsSchema.superRefine(refinePartyAddress);
 
 const ItemSchema = z.object({
     name: fieldValidators.stringMin1,
@@ -131,9 +183,9 @@ const ItemSchema = z.object({
 });
 
 const PaymentInformationSchema = z.object({
-    bankName: fieldValidators.stringMin1,
-    accountName: fieldValidators.stringMin1,
-    accountNumber: fieldValidators.stringMin1,
+    bankName: z.string(),
+    accountName: z.string(),
+    accountNumber: z.string(),
 });
 
 const DiscountDetailsSchema = z.object({
@@ -180,6 +232,11 @@ const ThemeSchema = z.object({
     density: z.enum(["compact", "comfortable", "spacious"]).optional(),
 });
 
+const RoundingSchema = z.object({
+    target: z.enum(["line", "invoice"]),
+    mode: z.enum(["none", "nearest", "floor", "ceil"]),
+});
+
 const InvoiceDetailsSchema = z.object({
     theme: ThemeSchema.optional(),
     invoiceLogo: imageDataUrl.optional(),
@@ -194,11 +251,13 @@ const InvoiceDetailsSchema = z.object({
     taxDetails: TaxDetailsSchema.optional(),
     discountDetails: DiscountDetailsSchema.optional(),
     shippingDetails: ShippingDetailsSchema.optional(),
-    subTotal: fieldValidators.nonNegativeNumber,
-    totalAmount: fieldValidators.nonNegativeNumber,
+    subTotal: z.coerce.number(),
+    totalAmount: z.coerce.number(),
     totalAmountInWords: fieldValidators.string,
     additionalNotes: fieldValidators.stringOptional,
-    paymentTerms: fieldValidators.stringMin1,
+    paymentTerms: fieldValidators.stringOptional,
+    quantityUnit: z.string().optional(),
+    rounding: RoundingSchema.optional(),
     signature: SignatureSchema.optional(),
     updatedAt: fieldValidators.stringOptional,
     pdfTemplate: z.number(),
@@ -210,4 +269,5 @@ const InvoiceSchema = z.object({
     details: InvoiceDetailsSchema,
 });
 
-export { InvoiceSchema, ItemSchema };
+export { InvoiceSchema, ItemSchema, RoundingSchema };
+export type RoundingConfig = z.infer<typeof RoundingSchema>;

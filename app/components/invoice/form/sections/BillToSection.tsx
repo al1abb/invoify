@@ -1,7 +1,7 @@
 "use client";
 
 // RHF
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 // Components
 import {
@@ -12,14 +12,20 @@ import {
     Subheading,
 } from "@/app/components";
 
+// ShadCn
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+
 // Contexts
 import { useTranslationContext } from "@/contexts/TranslationContext";
 
 // Icons
 import { Plus } from "lucide-react";
 
+import type { InvoiceType } from "@/types";
+
 const BillToSection = () => {
-    const { control } = useFormContext();
+    const { control, setValue } = useFormContext<InvoiceType>();
 
     const { _t } = useTranslationContext();
 
@@ -28,6 +34,11 @@ const BillToSection = () => {
     const { fields, append, remove } = useFieldArray({
         control: control,
         name: CUSTOM_INPUT_NAME,
+    });
+
+    const useSimpleAddress = useWatch({
+        control,
+        name: "receiver.useSimpleAddress",
     });
 
     const addNewCustomInput = () => {
@@ -56,31 +67,77 @@ const BillToSection = () => {
             <FormInput
                 name="receiver.address"
                 label={_t("form.steps.fromAndTo.address")}
-                placeholder="Receiver address"
+                placeholder={
+                    useSimpleAddress
+                        ? _t("form.steps.fromAndTo.addressFullPlaceholder")
+                        : "Receiver address"
+                }
+            />
+
+            <div className="flex items-center gap-2">
+                <Switch
+                    id="receiver-simple-address"
+                    checked={Boolean(useSimpleAddress)}
+                    onCheckedChange={(checked) => {
+                        setValue("receiver.useSimpleAddress", checked, {
+                            shouldDirty: true,
+                        });
+                        if (checked) {
+                            setValue("receiver.zipCode", "", {
+                                shouldDirty: true,
+                            });
+                            setValue("receiver.city", "", {
+                                shouldDirty: true,
+                            });
+                            setValue("receiver.country", "", {
+                                shouldDirty: true,
+                            });
+                        }
+                    }}
+                />
+                <Label htmlFor="receiver-simple-address">
+                    {_t("form.steps.fromAndTo.simpleAddress")}
+                </Label>
+            </div>
+
+            {!useSimpleAddress && (
+                <>
+                    <FormInput
+                        name="receiver.zipCode"
+                        label={_t("form.steps.fromAndTo.zipCode")}
+                        placeholder="Receiver zip code"
+                    />
+                    <FormInput
+                        name="receiver.city"
+                        label={_t("form.steps.fromAndTo.city")}
+                        placeholder="Receiver city"
+                    />
+                    <FormInput
+                        name="receiver.country"
+                        label={_t("form.steps.fromAndTo.country")}
+                        placeholder="Receiver country"
+                    />
+                </>
+            )}
+
+            <FormInput
+                name="receiver.companyCode"
+                label={_t("form.steps.fromAndTo.companyCode")}
+                placeholder={_t("form.steps.fromAndTo.companyCodePlaceholder")}
             />
             <FormInput
-                name="receiver.zipCode"
-                label={_t("form.steps.fromAndTo.zipCode")}
-                placeholder="Receiver zip code"
-            />
-            <FormInput
-                name="receiver.city"
-                label={_t("form.steps.fromAndTo.city")}
-                placeholder="Receiver city"
-            />
-            <FormInput
-                name="receiver.country"
-                label={_t("form.steps.fromAndTo.country")}
-                placeholder="Receiver country"
+                name="receiver.vatCode"
+                label={_t("form.steps.fromAndTo.vatCode")}
+                placeholder={_t("form.steps.fromAndTo.vatCodePlaceholder")}
             />
             <FormInput
                 name="receiver.email"
-                label={_t("form.steps.fromAndTo.email")}
+                label={`${_t("form.steps.fromAndTo.email")} (${_t("form.steps.fromAndTo.optional")})`}
                 placeholder="Receiver email"
             />
             <FormInput
                 name="receiver.phone"
-                label={_t("form.steps.fromAndTo.phone")}
+                label={`${_t("form.steps.fromAndTo.phone")} (${_t("form.steps.fromAndTo.optional")})`}
                 placeholder="Receiver phone number"
                 type="text"
                 inputMode="tel"

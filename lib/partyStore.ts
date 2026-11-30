@@ -37,14 +37,33 @@ const STORAGE_KEYS: Record<PartyKind, string> = {
 
 export const partyStorageKey = (kind: PartyKind) => STORAGE_KEYS[kind];
 
-/** Sender and receiver carry the same fields; one shape serves both. */
-export type SavedParty = InvoiceType["receiver"] & {
-    /** Stable id, so renaming a party does not orphan it. */
-    id: string;
+/** Form-shaped party fields shared by sender and receiver. */
+export type PartyFormFields = InvoiceType["receiver"];
+
+/**
+ * Extras that travel with a saved client (and optionally sender) but are not
+ * all written straight into the invoice form — defaults are applied via
+ * applyClientDefaults when picking.
+ */
+export type SavedPartyExtras = {
+    defaultCurrency?: string;
+    defaultDueDay?: number;
+    defaultUnitPrice?: number;
+    quantityUnit?: string;
 };
+
+/** Sender and receiver carry the same fields; one shape serves both. */
+export type SavedParty = PartyFormFields &
+    SavedPartyExtras & {
+        /** Stable id, so renaming a party does not orphan it. */
+        id: string;
+    };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null;
+
+const str = (entry: Record<string, unknown>, key: string) =>
+    typeof entry[key] === "string" ? (entry[key] as string) : "";
 
 /** Accepts only entries that have the shape we can actually render. */
 function normalise(entry: unknown): SavedParty | null {
@@ -52,8 +71,17 @@ function normalise(entry: unknown): SavedParty | null {
     const name = entry.name;
     if (typeof name !== "string" || name.trim().length === 0) return null;
 
-    const str = (key: string) =>
-        typeof entry[key] === "string" ? (entry[key] as string) : "";
+    const defaultDueDay =
+        typeof entry.defaultDueDay === "number" &&
+        Number.isFinite(entry.defaultDueDay)
+            ? Math.min(31, Math.max(1, Math.round(entry.defaultDueDay)))
+            : undefined;
+
+    const defaultUnitPrice =
+        typeof entry.defaultUnitPrice === "number" &&
+        Number.isFinite(entry.defaultUnitPrice)
+            ? entry.defaultUnitPrice
+            : undefined;
 
     return {
         id:
@@ -61,15 +89,42 @@ function normalise(entry: unknown): SavedParty | null {
                 ? entry.id
                 : crypto.randomUUID(),
         name,
-        address: str("address"),
-        zipCode: str("zipCode"),
-        city: str("city"),
-        country: str("country"),
-        email: str("email"),
-        phone: str("phone"),
+        address: str(entry, "address"),
+        zipCode: str(entry, "zipCode"),
+        city: str(entry, "city"),
+        country: str(entry, "country"),
+        email: str(entry, "email"),
+        phone: str(entry, "phone"),
+        companyCode: str(entry, "companyCode"),
+        vatCode: str(entry, "vatCode"),
+        useSimpleAddress:
+            typeof entry.useSimpleAddress === "boolean"
+                ? entry.useSimpleAddress
+                : undefined,
         customInputs: Array.isArray(entry.customInputs)
             ? (entry.customInputs as SavedParty["customInputs"])
             : [],
+        defaultCurrency: str(entry, "defaultCurrency") || undefined,
+        defaultDueDay,
+        defaultUnitPrice,
+        quantityUnit: str(entry, "quantityUnit") || undefined,
+    };
+}
+
+/** Form fields only — strips id and client-preference extras. */
+export function partyToFormFields(party: SavedParty): PartyFormFields {
+    return {
+        name: party.name,
+        address: party.address,
+        zipCode: party.zipCode,
+        city: party.city,
+        country: party.country,
+        email: party.email,
+        phone: party.phone,
+        companyCode: party.companyCode || "",
+        vatCode: party.vatCode || "",
+        useSimpleAddress: party.useSimpleAddress,
+        customInputs: party.customInputs ?? [],
     };
 }
 
@@ -90,6 +145,9 @@ async function writeParties(
     return parties;
 }
 
+export type SavePartyInput = PartyFormFields &
+    SavedPartyExtras & { id?: string };
+
 /**
  * Saves a party, replacing any existing entry with the same name.
  *
@@ -99,9 +157,9 @@ async function writeParties(
  */
 export async function saveParty(
     kind: PartyKind,
-    party: InvoiceType["receiver"] | InvoiceType["sender"]
+    party: SavePartyInput
 ): Promise<SavedParty[]> {
-    const candidate = normalise({ ...party, id: undefined });
+    const candidate = normalise({ ...party, id: party.id });
     if (!candidate) return readParties(kind);
 
     const existing = await readParties(kind);
@@ -116,7 +174,19 @@ export async function saveParty(
     }
 
     const merged = [...existing];
-    merged[index] = { ...candidate, id: existing[index].id };
+    // Keep prior preference fields when the new save omits them.
+    const previous = existing[index];
+    merged[index] = {
+        ...previous,
+        ...candidate,
+        id: previous.id,
+        defaultCurrency:
+            candidate.defaultCurrency ?? previous.defaultCurrency,
+        defaultDueDay: candidate.defaultDueDay ?? previous.defaultDueDay,
+        defaultUnitPrice:
+            candidate.defaultUnitPrice ?? previous.defaultUnitPrice,
+        quantityUnit: candidate.quantityUnit ?? previous.quantityUnit,
+    };
     return writeParties(kind, merged);
 }
 

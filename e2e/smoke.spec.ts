@@ -850,7 +850,7 @@ test.describe("invoice builder", () => {
         await page.addInitScript(() => {
             window.localStorage.setItem(
                 "savedInvoices",
-                JSON.stringify([{ details: { invoiceNumber: "INV0042" } }])
+                JSON.stringify([{ details: { invoiceNumber: "INV000042" } }])
             );
         });
         await page.goto("/en");
@@ -878,6 +878,8 @@ test.describe("invoice builder", () => {
          * outrun it. This used to pass on a synchronous setItem; polling for
          * the state the next assertion depends on is what it should have been
          * doing either way.
+         *
+         * Numbers are PREFIX + 6 digits (INV000043 when no receiver is set).
          */
         await expect
             .poll(
@@ -889,13 +891,13 @@ test.describe("invoice builder", () => {
                     )?.details?.invoiceNumber ?? null,
                 { timeout: 5000 }
             )
-            .toBe("INV0043");
+            .toBe("INV000043");
 
         // A fresh invoice opens on step 1; the number lives on step 2.
         await page.goto("/en?step=details");
 
         const field = page.locator('input[name="details.invoiceNumber"]');
-        await expect(field).toHaveValue("INV0043");
+        await expect(field).toHaveValue("INV000043");
 
         // Prefilled, never locked.
         await expect(field).toBeEditable();
@@ -1614,6 +1616,9 @@ const SAMPLE_INVOICE = {
         country: "USA",
         email: "johndoe@example.com",
         phone: "123-456-7890",
+        companyCode: "",
+        vatCode: "",
+        useSimpleAddress: false,
     },
     receiver: {
         name: "Jane Smith",
@@ -1623,6 +1628,9 @@ const SAMPLE_INVOICE = {
         country: "Canada",
         email: "janesmith@example.com",
         phone: "987-654-3210",
+        companyCode: "",
+        vatCode: "",
+        useSimpleAddress: false,
     },
     details: {
         invoiceLogo: "",
@@ -1634,6 +1642,8 @@ const SAMPLE_INVOICE = {
         ],
         currency: "USD",
         language: "English",
+        quantityUnit: "",
+        rounding: { target: "line" as const, mode: "none" as const },
         taxDetails: { amount: 15, amountType: "percentage", taxID: "987654321" },
         discountDetails: { amount: 5, amountType: "percentage" },
         shippingDetails: { cost: 5, costType: "percentage" },
@@ -1651,3 +1661,265 @@ const SAMPLE_INVOICE = {
         theme: { accentColor: "#4F46E5", fontId: "outfit", density: "comfortable" },
     },
 };
+
+test.describe("billing defaults and library pages", () => {
+    test("issue date defaults to today and due date follows the 15th rule", async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.goto("/en?step=details");
+
+        const today = new Date();
+        const dueDay = 15;
+        let year = today.getFullYear();
+        let month = today.getMonth();
+        const issueDay = new Date(year, month, today.getDate());
+        let candidate = new Date(
+            year,
+            month,
+            Math.min(dueDay, new Date(year, month + 1, 0).getDate())
+        );
+        if (candidate < issueDay) {
+            month += 1;
+            if (month > 11) {
+                month = 0;
+                year += 1;
+            }
+            candidate = new Date(
+                year,
+                month,
+                Math.min(dueDay, new Date(year, month + 1, 0).getDate())
+            );
+        }
+        // Date pickers use DATE_OPTIONS (month: "long"), e.g. "November 30, 2026".
+        const issueLabel = issueDay.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+        const dueLabel = candidate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+
+        // Defaults are applied asynchronously after mount (preferences + dates).
+        await expect(page.getByText(issueLabel, { exact: true })).toBeVisible({
+            timeout: 8000,
+        });
+        await expect(page.getByText(dueLabel, { exact: true })).toBeVisible();
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("receiver name drives ONU000001-style invoice numbers", async ({
+        page,
+    }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.addInitScript(() => {
+            window.localStorage.setItem(
+                "savedInvoices",
+                JSON.stringify([
+                    {
+                        receiver: { name: "Onuia LLC" },
+                        details: {
+                            invoiceNumber: "ONU000001",
+                            totalAmount: 100,
+                        },
+                    },
+                ])
+            );
+        });
+        await page.goto("/en");
+
+        // Wait for savedInvoices to hydrate into context before naming the client.
+        await page.waitForTimeout(400);
+        await page.locator('input[name="receiver.name"]').fill("Onuia LLC");
+
+        // Badge in the form header updates without leaving the step.
+        await expect(page.getByText("#ONU000002")).toBeVisible({
+            timeout: 5000,
+        });
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("email, phone and payment terms can be empty", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await seedDraft(page);
+        await page.goto("/en");
+
+        await page.locator('input[name="sender.email"]').fill("");
+        await page.locator('input[name="sender.phone"]').fill("");
+        await page.locator('input[name="receiver.email"]').fill("");
+        await page.locator('input[name="receiver.phone"]').fill("");
+
+        await page.goto("/en?step=summary");
+        await page.locator('textarea[name="details.paymentTerms"]').fill("");
+
+        // Trigger validation without requiring a PDF round-trip.
+        await page.getByRole("button", { name: /generate pdf/i }).first().click();
+
+        await expect(
+            page.locator('[id$="-form-item-message"]').filter({
+                hasText: /email|phone|payment terms|at least 1/i,
+            })
+        ).toHaveCount(0);
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("negative line rates contribute to the subtotal", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.goto("/en?step=items");
+
+        await page
+            .locator('input[name="details.items[0].name"]')
+            .fill("Credit");
+        await page
+            .locator('input[name="details.items[0].quantity"]')
+            .fill("1");
+        await page
+            .locator('input[name="details.items[0].unitPrice"]')
+            .fill("-50");
+
+        await page.locator("nav[aria-label] ol button").nth(4).click();
+        await expect(
+            page.getByRole("paragraph").filter({ hasText: "-50.00 USD" })
+        ).toBeVisible({ timeout: 5000 });
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("line rounding nearest turns 282.20 into 282", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.goto("/en?step=items");
+
+        await page.getByTestId("rounding-mode").click();
+        await page.getByRole("option", { name: /nearest whole/i }).click();
+
+        await page
+            .locator('input[name="details.items[0].name"]')
+            .fill("Work");
+        await page
+            .locator('input[name="details.items[0].quantity"]')
+            .fill("8.3");
+        await page
+            .locator('input[name="details.items[0].unitPrice"]')
+            .fill("34");
+
+        // Line total is shown as "282.00 USD" after nearest rounding of 282.2.
+        await expect
+            .poll(async () =>
+                page.locator("input[readonly]").first().inputValue()
+            )
+            .toMatch(/^282(\.00)?\s/);
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("clients and invoices pages render", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.addInitScript(() => {
+            window.localStorage.setItem(
+                "invoify:clients",
+                JSON.stringify([
+                    {
+                        id: "c1",
+                        name: "Onuia LLC",
+                        address: "2106 House Avenue, Suite 558",
+                        zipCode: "",
+                        city: "",
+                        country: "",
+                        email: "",
+                        phone: "",
+                        companyCode: "41-4622319",
+                        vatCode: "41-4622319",
+                        useSimpleAddress: true,
+                        defaultCurrency: "USD",
+                        defaultDueDay: 15,
+                    },
+                ])
+            );
+            window.localStorage.setItem(
+                "savedInvoices",
+                JSON.stringify([
+                    {
+                        receiver: { name: "Onuia LLC" },
+                        details: {
+                            invoiceNumber: "ONU000001",
+                            totalAmount: 282,
+                            currency: "USD",
+                            invoiceDate: "2026-01-15T00:00:00.000Z",
+                            dueDate: "2026-02-15T00:00:00.000Z",
+                        },
+                    },
+                ])
+            );
+        });
+
+        await page.goto("/en/clients");
+        await expect(page.getByRole("heading", { name: /clients/i })).toBeVisible();
+        await expect(page.getByText("Onuia LLC")).toBeVisible();
+        await expect(page.getByText("282")).toBeVisible();
+
+        await page.goto("/en/invoices");
+        await expect(page.getByRole("heading", { name: /invoices/i })).toBeVisible();
+        await expect(page.getByText("ONU000001")).toBeVisible();
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("saving a client stores currency and company codes", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await seedDraft(page);
+        await page.goto("/en");
+
+        // Wait for draft hydrate — filling before it lands gets overwritten.
+        await expect(page.locator('input[name="receiver.name"]')).toHaveValue(
+            "Jane Smith",
+            { timeout: 8000 }
+        );
+
+        await page
+            .locator('input[name="receiver.companyCode"]')
+            .fill("41-4622319");
+        await page
+            .locator('input[name="receiver.vatCode"]')
+            .fill("41-4622319");
+
+        await page.getByRole("button", { name: /save client/i }).click();
+
+        await expect
+            .poll(async () => {
+                const clients = await readStored<
+                    {
+                        name: string;
+                        companyCode?: string;
+                        defaultCurrency?: string;
+                    }[]
+                >(page, "invoify:clients");
+                const jane = clients?.find((c) => c.name === "Jane Smith");
+                return jane
+                    ? `${jane.companyCode}|${jane.defaultCurrency}`
+                    : null;
+            })
+            .toBe("41-4622319|USD");
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+});

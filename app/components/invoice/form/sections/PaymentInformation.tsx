@@ -1,13 +1,51 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
+// RHF
+import { useFormContext, useWatch } from "react-hook-form";
+
 // Components
 import { FormInput, Subheading } from "@/app/components";
 
 // Contexts
 import { useTranslationContext } from "@/contexts/TranslationContext";
 
+import type { InvoiceType } from "@/types";
+
 const PaymentInformation = () => {
     const { _t } = useTranslationContext();
+    const { setValue, control } = useFormContext<InvoiceType>();
+
+    const senderName = useWatch({ control, name: "sender.name" });
+    const accountName = useWatch({
+        control,
+        name: "details.paymentInformation.accountName",
+    });
+
+    /*
+     * Default account name to the sender once, and keep following the sender
+     * while the account name is still empty or still matches the previous
+     * sender name (so we never clobber a manual edit).
+     */
+    const lastAutoName = useRef<string>("");
+
+    useEffect(() => {
+        const name = (senderName ?? "").trim();
+        if (!name) return;
+
+        const current = (accountName ?? "").trim();
+        const shouldFill =
+            !current || current === lastAutoName.current;
+
+        if (shouldFill) {
+            setValue("details.paymentInformation.accountName", name, {
+                shouldDirty: false,
+            });
+            lastAutoName.current = name;
+        }
+    }, [senderName, accountName, setValue]);
+
     return (
         <section>
             <Subheading>{_t("form.steps.paymentInfo.heading")}:</Subheading>
