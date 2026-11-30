@@ -27,10 +27,10 @@ import {
     type SavedParty,
 } from "@/lib/partyStore";
 import {
-    invoicePrefixFromName,
-    nextInvoiceNumberForClient,
     defaultDueDate,
     defaultIssueDate,
+    invoicePrefixFromName,
+    nextInvoiceNumberForClient,
     resolveDueDay,
 } from "@/lib/invoiceDefaults";
 import { applyClientDefaults } from "@/lib/applyClientDefaults";

@@ -1,9 +1,12 @@
 import type { InvoiceType } from "@/types";
 import { DEFAULT_DUE_DAY } from "@/lib/preferencesStore";
 
+/** Digits after the 3-letter client prefix: ONU0001. */
+export const INVOICE_NUMBER_DIGITS = 4;
+
 /**
  * Defaults that are derived rather than static form values: issue/due dates
- * and client-prefixed invoice numbers (ONU000001).
+ * and client-prefixed invoice numbers (ONU0001).
  */
 
 export function defaultIssueDate(now: Date = new Date()): Date {
@@ -59,17 +62,22 @@ export function invoicePrefixFromName(name: string): string {
     return letters.padEnd(3, "X");
 }
 
-const CLIENT_NUMBER = /^([A-Za-z]{3})(\d{6})$/;
+const CLIENT_NUMBER = new RegExp(
+    `^([A-Za-z]{3})(\\d{${INVOICE_NUMBER_DIGITS}})$`
+);
 
 /**
- * Next PREFIX###### for this client, scanning saved invoices.
- * First invoice for Onuia → ONU000001.
+ * Next PREFIX#### for this client, scanning saved invoices.
+ * First invoice for Onuia → ONU0001.
  */
 export function nextInvoiceNumberForClient(
     prefix: string,
     saved: InvoiceType[]
 ): string {
-    const normalized = (prefix || "INV").toUpperCase().slice(0, 3).padEnd(3, "X");
+    const normalized = (prefix || "INV")
+        .toUpperCase()
+        .slice(0, 3)
+        .padEnd(3, "X");
     let max = 0;
 
     for (const invoice of saved) {
@@ -80,12 +88,12 @@ export function nextInvoiceNumberForClient(
         max = Math.max(max, Number(match[2]));
     }
 
-    return `${normalized}${String(max + 1).padStart(6, "0")}`;
+    return `${normalized}${String(max + 1).padStart(INVOICE_NUMBER_DIGITS, "0")}`;
 }
 
 /**
  * True when the current invoice number is empty or still looks like an
- * auto-generated PREFIX###### (so renaming the client can refresh it).
+ * auto-generated PREFIX#### (so renaming the client can refresh it).
  */
 export function isAutoInvoiceNumber(
     invoiceNumber: string | undefined,

@@ -16,7 +16,7 @@ import type { InvoiceType } from "@/types";
 /**
  * When the receiver name changes (or saved invoices finish loading), refresh
  * the suggested invoice number if the current value still looks
- * auto-generated (PREFIX###### or empty). Manual edits are left alone.
+ * auto-generated (PREFIX#### or empty). Manual edits are left alone.
  */
 export function useInvoiceNumberSync() {
     const { setValue, getValues } = useFormContext<InvoiceType>();
@@ -36,7 +36,6 @@ export function useInvoiceNumberSync() {
             savedInvoices
         );
 
-        // Avoid churning setValue when nothing changed.
         if (current === next || lastSuggested.current === next) {
             lastSuggested.current = next;
             return;

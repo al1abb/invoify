@@ -850,7 +850,7 @@ test.describe("invoice builder", () => {
         await page.addInitScript(() => {
             window.localStorage.setItem(
                 "savedInvoices",
-                JSON.stringify([{ details: { invoiceNumber: "INV000042" } }])
+                JSON.stringify([{ details: { invoiceNumber: "INV0042" } }])
             );
         });
         await page.goto("/en");
@@ -873,13 +873,8 @@ test.describe("invoice builder", () => {
         /*
          * Wait for the new number to reach storage before navigating away.
          *
-         * The draft is written on a 600ms debounce and the write is async now
-         * that it is encrypted, so a hard navigation issued immediately can
-         * outrun it. This used to pass on a synchronous setItem; polling for
-         * the state the next assertion depends on is what it should have been
-         * doing either way.
-         *
-         * Numbers are PREFIX + 6 digits (INV000043 when no receiver is set).
+         * Client-prefixed #### scheme: with no receiver name, prefix is INV,
+         * so INV0042 → INV0043.
          */
         await expect
             .poll(
@@ -891,13 +886,13 @@ test.describe("invoice builder", () => {
                     )?.details?.invoiceNumber ?? null,
                 { timeout: 5000 }
             )
-            .toBe("INV000043");
+            .toBe("INV0043");
 
         // A fresh invoice opens on step 1; the number lives on step 2.
         await page.goto("/en?step=details");
 
         const field = page.locator('input[name="details.invoiceNumber"]');
-        await expect(field).toHaveValue("INV000043");
+        await expect(field).toHaveValue("INV0043");
 
         // Prefilled, never locked.
         await expect(field).toBeEditable();
@@ -1714,7 +1709,7 @@ test.describe("billing defaults and library pages", () => {
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
 
-    test("receiver name drives ONU000001-style invoice numbers", async ({
+    test("receiver name drives ONU0001-style invoice numbers", async ({
         page,
     }) => {
         const problems: string[] = [];
@@ -1727,7 +1722,7 @@ test.describe("billing defaults and library pages", () => {
                     {
                         receiver: { name: "Onuia LLC" },
                         details: {
-                            invoiceNumber: "ONU000001",
+                            invoiceNumber: "ONU0001",
                             totalAmount: 100,
                         },
                     },
@@ -1736,14 +1731,27 @@ test.describe("billing defaults and library pages", () => {
         });
         await page.goto("/en");
 
-        // Wait for savedInvoices to hydrate into context before naming the client.
         await page.waitForTimeout(400);
         await page.locator('input[name="receiver.name"]').fill("Onuia LLC");
 
-        // Badge in the form header updates without leaving the step.
-        await expect(page.getByText("#ONU000002")).toBeVisible({
+        await expect(page.getByText("#ONU0002")).toBeVisible({
             timeout: 5000,
         });
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("quantity unit appears on the items step label", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        await page.goto("/en?step=items");
+        await page
+            .locator('input[name="details.quantityUnit"]')
+            .fill("h");
+        await expect(
+            page.getByText(/Quantity \(h\)/i).first()
+        ).toBeVisible({ timeout: 5000 });
 
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
@@ -1859,7 +1867,7 @@ test.describe("billing defaults and library pages", () => {
                     {
                         receiver: { name: "Onuia LLC" },
                         details: {
-                            invoiceNumber: "ONU000001",
+                            invoiceNumber: "ONU0001",
                             totalAmount: 282,
                             currency: "USD",
                             invoiceDate: "2026-01-15T00:00:00.000Z",
@@ -1877,7 +1885,7 @@ test.describe("billing defaults and library pages", () => {
 
         await page.goto("/en/invoices");
         await expect(page.getByRole("heading", { name: /invoices/i })).toBeVisible();
-        await expect(page.getByText("ONU000001")).toBeVisible();
+        await expect(page.getByText("ONU0001")).toBeVisible();
 
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });

@@ -103,7 +103,6 @@ export function applyClientDefaults({
         setValue("details.items.0.unitPrice", party.defaultUnitPrice, {
             shouldDirty: true,
         });
-        // Keep quantity at least 1 when applying a saved rate.
         setValue("details.items.0.quantity", 1, { shouldDirty: true });
     }
 }

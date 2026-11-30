@@ -267,6 +267,8 @@ export function ItemsTable({ ctx, variant = "rule" }: ItemsTableProps) {
     const { details } = data;
 
     const headFilled = variant === "filled";
+    const qtyUnit = details.quantityUnit?.trim();
+    const qtyLabel = qtyUnit ? `${labels.qty} (${qtyUnit})` : labels.qty;
 
     return (
         <table className="w-full border-collapse">
@@ -278,10 +280,10 @@ export function ItemsTable({ ctx, variant = "rule" }: ItemsTableProps) {
                             : undefined
                     }
                 >
-                    {[labels.item, labels.qty, labels.rate, labels.amount].map(
+                    {[labels.item, qtyLabel, labels.rate, labels.amount].map(
                         (h, i) => (
                             <th
-                                key={h}
+                                key={`${h}-${i}`}
                                 className={[
                                     scale.label,
                                     "font-semibold uppercase tracking-wider",

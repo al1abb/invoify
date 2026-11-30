@@ -278,8 +278,8 @@ export const InvoiceContextProvider = ({
   const newInvoice = () => {
     /*
      * Dates default to today / next due-day. Invoice number uses the first
-     * three letters of the current receiver name (ONU000001) when present,
-     * otherwise INV000001. The field stays editable.
+     * three letters of the current receiver name + 4 digits (ONU0001).
+     * The field stays editable.
      */
     void (async () => {
       const receiverName = getValues("receiver.name");
