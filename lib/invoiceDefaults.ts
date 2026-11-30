@@ -1,7 +1,7 @@
 import type { InvoiceType } from "@/types";
 import { DEFAULT_DUE_DAY } from "@/lib/preferencesStore";
 
-/** Digits after the 3-letter client prefix: ONU0001. */
+/** Minimum digits after the 3-letter client prefix: ONU0001. */
 export const INVOICE_NUMBER_DIGITS = 4;
 
 /**
@@ -62,13 +62,12 @@ export function invoicePrefixFromName(name: string): string {
     return letters.padEnd(3, "X");
 }
 
-const CLIENT_NUMBER = new RegExp(
-    `^([A-Za-z]{3})(\\d{${INVOICE_NUMBER_DIGITS}})$`
-);
+/** PREFIX + at least four digits (ONU0001, ONU10000, …). */
+const CLIENT_NUMBER = /^([A-Za-z]{3})(\d{4,})$/;
 
 /**
  * Next PREFIX#### for this client, scanning saved invoices.
- * First invoice for Onuia → ONU0001.
+ * First invoice for Onuia → ONU0001. Sequence may grow past 4 digits.
  */
 export function nextInvoiceNumberForClient(
     prefix: string,
@@ -106,6 +105,17 @@ export function isAutoInvoiceNumber(
     const prefix = invoicePrefixFromName(receiverName);
     const match = value.match(CLIENT_NUMBER);
     return Boolean(match && match[1].toUpperCase() === prefix);
+}
+
+export function invoiceNumberAlreadySaved(
+    invoiceNumber: string | undefined,
+    saved: InvoiceType[]
+): boolean {
+    const value = (invoiceNumber ?? "").trim();
+    if (!value) return false;
+    return saved.some(
+        (invoice) => invoice?.details?.invoiceNumber?.trim() === value
+    );
 }
 
 export function resolveDueDay(

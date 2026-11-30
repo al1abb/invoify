@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
 import {
+    invoiceNumberAlreadySaved,
     invoicePrefixFromName,
     isAutoInvoiceNumber,
     nextInvoiceNumberForClient,
@@ -16,7 +17,8 @@ import type { InvoiceType } from "@/types";
 /**
  * When the receiver name changes (or saved invoices finish loading), refresh
  * the suggested invoice number if the current value still looks
- * auto-generated (PREFIX#### or empty). Manual edits are left alone.
+ * auto-generated (PREFIX#### or empty). Manual edits and numbers that already
+ * exist in the saved list are left alone.
  */
 export function useInvoiceNumberSync() {
     const { setValue, getValues } = useFormContext<InvoiceType>();
@@ -29,6 +31,10 @@ export function useInvoiceNumberSync() {
         if (!name) return;
 
         const current = (getValues("details.invoiceNumber") ?? "").trim();
+
+        // Draft/import/load of an already-saved invoice must keep its number.
+        if (invoiceNumberAlreadySaved(current, savedInvoices)) return;
+
         if (current && !isAutoInvoiceNumber(current)) return;
 
         const next = nextInvoiceNumberForClient(
@@ -36,7 +42,9 @@ export function useInvoiceNumberSync() {
             savedInvoices
         );
 
-        if (current === next || lastSuggested.current === next) {
+        // Only skip when the form already shows the suggestion — a cleared
+        // field must be refilled even if we suggested the same value earlier.
+        if (current === next) {
             lastSuggested.current = next;
             return;
         }
