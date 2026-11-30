@@ -27,7 +27,15 @@ import { exportInvoice } from "@/services/invoice/client/exportInvoice";
 import { InvoiceSchema } from "@/lib/schemas";
 
 // Helpers
-import { nextInvoiceNumber } from "@/lib/invoiceNumber";
+import {
+  defaultDueDate,
+  defaultIssueDate,
+  invoicePrefixFromName,
+  nextInvoiceNumberForClient,
+  resolveDueDay,
+} from "@/lib/invoiceDefaults";
+import { invoicePdfFileName } from "@/lib/invoiceFileName";
+import { readPreferences } from "@/lib/preferencesStore";
 
 // Variables
 import {
@@ -42,15 +50,10 @@ import {
 
 // Storage
 import { readSecure, removeSecure, writeSecure } from "@/lib/secureStore";
+import { SAVED_INVOICES_KEY } from "@/lib/invoiceStore";
 
 // Types
 import { ExportTypes, InvoiceType } from "@/types";
-
-/**
- * Unprefixed, unlike the newer invoify: keys — this one predates that
- * namespace and renaming it would orphan every invoice anyone has saved.
- */
-const SAVED_INVOICES_KEY = "savedInvoices";
 
 const defaultInvoiceContext = {
   invoicePdf: new Blob(),
@@ -274,29 +277,38 @@ export const InvoiceContextProvider = ({
    */
   const newInvoice = () => {
     /*
-     * Suggest the next number rather than leaving the field blank.
-     *
-     * Derived from the most recent saved invoice, preserving whatever scheme
-     * it used — INV0007 -> INV0008, 2026-14 -> 2026-15. It is only a
-     * suggestion: the field stays a normal editable input, because an invoice
-     * number is a legal identifier and people have their own conventions.
+     * Dates default to today / next due-day. Invoice number uses the first
+     * three letters of the current receiver name + 4 digits (ONU0001).
+     * The field stays editable.
      */
-    reset({
-      ...FORM_DEFAULT_VALUES,
-      details: {
-        ...FORM_DEFAULT_VALUES.details,
-        invoiceNumber: nextInvoiceNumber(savedInvoices),
-      },
-    });
-    setInvoicePdf(new Blob());
+    void (async () => {
+      const receiverName = getValues("receiver.name");
+      const preferences = await readPreferences();
+      const issue = defaultIssueDate();
+      const dueDay = resolveDueDay(undefined, preferences.defaultDueDay);
+      const prefix = invoicePrefixFromName(receiverName || "");
+      reset({
+        ...FORM_DEFAULT_VALUES,
+        details: {
+          ...FORM_DEFAULT_VALUES.details,
+          invoiceDate: issue as unknown as string,
+          dueDate: defaultDueDate(issue, dueDay) as unknown as string,
+          invoiceNumber: nextInvoiceNumberForClient(prefix, savedInvoices),
+          rounding:
+            preferences.defaultRounding ??
+            FORM_DEFAULT_VALUES.details.rounding,
+        },
+      });
+      setInvoicePdf(new Blob());
 
-    // Clear the draft
-    void removeSecure(LOCAL_STORAGE_INVOICE_DRAFT_KEY);
+      // Clear the draft
+      void removeSecure(LOCAL_STORAGE_INVOICE_DRAFT_KEY);
 
-    router.refresh();
+      router.refresh();
 
-    // Toast
-    newInvoiceSuccess();
+      // Toast
+      newInvoiceSuccess();
+    })();
   };
 
   /**
@@ -389,7 +401,7 @@ export const InvoiceContextProvider = ({
       // Create an anchor element to initiate the download
       const a = document.createElement("a");
       a.href = url;
-      a.download = "invoice.pdf";
+      a.download = invoicePdfFileName(getValues("details.invoiceNumber"));
       document.body.appendChild(a);
 
       // Trigger the download
@@ -490,8 +502,13 @@ export const InvoiceContextProvider = ({
   const sendPdfToMail = (email: string) => {
     const fd = new FormData();
     fd.append("email", email);
-    fd.append("invoicePdf", invoicePdf, "invoice.pdf");
-    fd.append("invoiceNumber", getValues().details.invoiceNumber);
+    const invoiceNumber = getValues().details.invoiceNumber;
+    fd.append(
+      "invoicePdf",
+      invoicePdf,
+      invoicePdfFileName(invoiceNumber)
+    );
+    fd.append("invoiceNumber", invoiceNumber);
 
     return fetch(SEND_PDF_API, {
       method: "POST",
@@ -568,7 +585,9 @@ export const InvoiceContextProvider = ({
           return;
         }
 
-        // Reset form with imported data
+        // Drop any PDF from the previous invoice — reset() does not emit
+        // a watch "change", so the blob would otherwise stick around.
+        setInvoicePdf(new Blob());
         reset(importedData);
       } catch (error) {
         console.error("Error parsing JSON file:", error);

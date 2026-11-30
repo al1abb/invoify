@@ -23,7 +23,8 @@ import {
 } from "@dnd-kit/sortable";
 
 // Components
-import { BaseButton, SingleItem, Subheading, VoiceInput } from "@/app/components";
+import { BaseButton, FormInput, SingleItem, Subheading, VoiceInput } from "@/app/components";
+import RoundingSelect from "@/app/components/invoice/form/RoundingSelect";
 
 // Contexts
 import { useTranslationContext } from "@/contexts/TranslationContext";
@@ -35,7 +36,7 @@ import { Plus } from "lucide-react";
 import { InvoiceType } from "@/types";
 
 const Items = () => {
-    const { control, setValue } = useFormContext<InvoiceType>();
+    const { control, setValue, getValues } = useFormContext<InvoiceType>();
 
     const { _t } = useTranslationContext();
 
@@ -46,11 +47,12 @@ const Items = () => {
     });
 
     const addNewField = () => {
+        const defaultRate = Number(getValues("details.items.0.unitPrice")) || 0;
         append({
             name: "",
             description: "",
-            quantity: 0,
-            unitPrice: 0,
+            quantity: 1,
+            unitPrice: defaultRate,
             total: 0,
         });
     };
@@ -60,7 +62,7 @@ const Items = () => {
             append({
                 name: item.name,
                 description: item.description || "",
-                quantity: item.quantity,
+                quantity: item.quantity || 1,
                 unitPrice: item.unitPrice,
                 total: 0,
             });
@@ -109,6 +111,19 @@ const Items = () => {
     return (
         <section className="flex flex-col gap-2 w-full">
             <Subheading>{_t("form.steps.lineItems.heading")}:</Subheading>
+            <div className="mb-2 flex flex-wrap items-end gap-4">
+                <div className="w-40">
+                    <FormInput
+                        name="details.quantityUnit"
+                        label={_t("form.steps.lineItems.quantityUnit")}
+                        placeholder={_t(
+                            "form.steps.lineItems.quantityUnitPlaceholder"
+                        )}
+                        vertical
+                    />
+                </div>
+                <RoundingSelect />
+            </div>
             <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}

@@ -27,11 +27,18 @@
         "billTo": "Bill To",
         "name": "Name",
         "address": "Address",
+        "addressFullPlaceholder": "Full address on one line",
+        "simpleAddress": "Single-line address",
         "zipCode": "Zip",
         "city": "City",
         "country": "Country",
         "email": "Email",
         "phone": "Phone",
+        "optional": "optional",
+        "companyCode": "Company code",
+        "companyCodePlaceholder": "Company / registration code",
+        "vatCode": "VAT code",
+        "vatCodePlaceholder": "VAT / tax ID",
         "addCustomInput": "Add Custom Input",
         "sender": "Sender",
         "receiver": "Receiver"
@@ -52,11 +59,21 @@
         "item": "Item",
         "name": "Name",
         "quantity": "Quantity",
+        "quantityUnit": "Quantity unit",
+        "quantityUnitPlaceholder": "e.g. h, Hours",
         "rate": "Rate",
         "total": "Total",
         "description": "Description",
         "addNewItem": "Add a new item",
-        "removeItem": "Remove item"
+        "removeItem": "Remove item",
+        "roundingMode": "Rounding",
+        "roundingNone": "None",
+        "roundingNearest": "Nearest whole",
+        "roundingCeil": "Round up",
+        "roundingFloor": "Round down",
+        "roundingTarget": "Apply to",
+        "roundingLine": "Line items",
+        "roundingInvoice": "Invoice total"
       },
       "paymentInfo": {
         "heading": "Payment Information",
@@ -175,7 +192,38 @@
   "navbar": {
     "settings": "Settings",
     "openSettings": "Open settings",
-    "language": "Language"
+    "language": "Language",
+    "invoice": "Invoice",
+    "clients": "Clients",
+    "invoices": "Invoices"
+  },
+  "pages": {
+    "clients": {
+      "title": "Clients",
+      "empty": "No saved clients yet. Save one from the Bill To step.",
+      "name": "Name",
+      "invoices": "Invoices",
+      "total": "Total invoiced",
+      "currency": "Currency",
+      "dueDay": "Due day",
+      "actions": "Actions",
+      "newInvoice": "New invoice",
+      "delete": "Delete"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "empty": "No saved invoices yet. Generate and save one from the builder.",
+      "number": "Number",
+      "client": "Client",
+      "date": "Issue date",
+      "due": "Due date",
+      "total": "Total",
+      "actions": "Actions",
+      "load": "Load",
+      "delete": "Delete",
+      "exportAll": "Export all data",
+      "exportSuccess": "Backup downloaded"
+    }
   },
   "invoiceDocument": {
     "invoiceNumber": "Invoice #",
@@ -200,6 +248,8 @@
     "bankName": "Bank",
     "accountName": "Account name",
     "accountNumber": "Account no",
+    "companyCode": "Company code",
+    "vatCode": "VAT code",
     "contactHeading": "If you have any questions concerning this invoice, use the following contact information:",
     "logoAlt": "Logo of {name}",
     "signatureAlt": "Signature of {name}"

@@ -32,14 +32,14 @@ export type WizardStepDef = {
     errorPaths: string[];
 };
 
+/**
+ * Contact email/phone are optional. Zip/city/country are also optional when
+ * the party uses a single-line address — completeness for those is handled in
+ * the form schema, not here.
+ */
 const partyFields = (party: "sender" | "receiver") => [
     `${party}.name`,
     `${party}.address`,
-    `${party}.zipCode`,
-    `${party}.city`,
-    `${party}.country`,
-    `${party}.email`,
-    `${party}.phone`,
 ];
 
 export const WIZARD_STEPS: WizardStepDef[] = [
@@ -80,18 +80,15 @@ export const WIZARD_STEPS: WizardStepDef[] = [
         id: 3,
         slug: "payment",
         labelKey: "paymentInfo",
-        requiredFields: [
-            "details.paymentInformation.bankName",
-            "details.paymentInformation.accountName",
-            "details.paymentInformation.accountNumber",
-        ],
+        // Bank details are optional — many invoices are paid outside the form.
+        requiredFields: [],
         errorPaths: ["details.paymentInformation"],
     },
     {
         id: 4,
         slug: "summary",
         labelKey: "summary",
-        requiredFields: ["details.paymentTerms"],
+        requiredFields: [],
         errorPaths: [
             "details.paymentTerms",
             "details.subTotal",

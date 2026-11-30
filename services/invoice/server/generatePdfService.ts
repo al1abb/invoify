@@ -24,6 +24,7 @@ function resolveLocale(requested: string | null): string {
 // Validation
 import { InvoiceSchema } from "@/lib/schemas";
 import { parseJsonBody } from "@/lib/server/validateRequest";
+import { invoicePdfContentDisposition } from "@/lib/invoiceFileName";
 
 // Generated stylesheet
 import { PDF_TAILWIND_CSS } from "@/lib/pdfStyles.generated";
@@ -58,7 +59,11 @@ export async function generatePdfService(req: NextRequest) {
      */
     const cacheKey = pdfCacheKey(body, locale);
     const cached = getCachedPdf(cacheKey);
-    if (cached) return pdfResponse(cached, true);
+    const disposition = invoicePdfContentDisposition(
+        body.details.invoiceNumber,
+        "inline"
+    );
+    if (cached) return pdfResponse(cached, true, disposition);
 
     try {
         const ReactDOMServer = (await import("react-dom/server")).default;
@@ -140,7 +145,7 @@ export async function generatePdfService(req: NextRequest) {
 
         setCachedPdf(cacheKey, pdf);
 
-        return pdfResponse(pdf, false);
+        return pdfResponse(pdf, false, disposition);
     } catch (error) {
         console.error("PDF Generation Error:", error);
         return NextResponse.json(
@@ -159,11 +164,15 @@ export async function generatePdfService(req: NextRequest) {
  * in a shared cache; the in-process cache above never crosses a request
  * boundary and is keyed on the full validated body.
  */
-function pdfResponse(pdf: Uint8Array, cacheHit: boolean) {
+function pdfResponse(
+    pdf: Uint8Array,
+    cacheHit: boolean,
+    contentDisposition: string
+) {
     return new NextResponse(pdf, {
         headers: {
             "Content-Type": "application/pdf",
-            "Content-Disposition": "inline; filename=invoice.pdf",
+            "Content-Disposition": contentDisposition,
             "Content-Length": String(pdf.byteLength),
             "Cache-Control": "no-store",
             // Diagnostic only — makes a cache hit observable in the network tab

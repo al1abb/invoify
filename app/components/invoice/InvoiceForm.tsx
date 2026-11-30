@@ -20,8 +20,12 @@ import {
 // Contexts
 import { useTranslationContext } from "@/contexts/TranslationContext";
 
+// Hooks
+import { useInvoiceNumberSync } from "@/hooks/useInvoiceNumberSync";
+
 const InvoiceForm = () => {
     const { _t } = useTranslationContext();
+    useInvoiceNumberSync();
 
     const { control } = useFormContext();
 

@@ -16,12 +16,19 @@ import {
 import { BaseButton } from "@/app/components";
 
 // Contexts
+import { useInvoiceContext } from "@/contexts/InvoiceContext";
 import { useTranslationContext } from "@/contexts/TranslationContext";
 import useToasts from "@/hooks/useToasts";
 
 // Store
 import {
+    applyClientDefaults,
+    clientExtrasFromForm,
+} from "@/lib/applyClientDefaults";
+import { readPreferences } from "@/lib/preferencesStore";
+import {
     deleteParty,
+    partyToFormFields,
     readParties,
     saveParty,
     type PartyKind,
@@ -46,14 +53,11 @@ import type { InvoiceType } from "@/types";
  * details are the ones you retype on *every* invoice, not just repeat ones —
  * which is why this is no longer receiver-only.
  *
- * It also squares the two columns up. With a picker on one side only, Bill To's
- * fields started ~84px below Bill From's, and the two halves of a side-by-side
- * step read as misaligned.
- *
  * Stored in the browser alongside the saved invoices — see lib/partyStore.ts
  */
 const PartyPicker = ({ kind }: { kind: PartyKind }) => {
     const { getValues, setValue, watch } = useFormContext<InvoiceType>();
+    const { savedInvoices } = useInvoiceContext();
     const { _t } = useTranslationContext();
     const { partySaved, partyRemoved } = useToasts();
 
@@ -102,26 +106,57 @@ const PartyPicker = ({ kind }: { kind: PartyKind }) => {
     );
 
     const handleSave = useCallback(async () => {
-        const party = getValues(kind);
-        setParties(await saveParty(kind, party));
+        const values = getValues();
+        const party = values[kind];
+        const previous = parties.find(
+            (entry) =>
+                entry.name.trim().toLowerCase() ===
+                party.name.trim().toLowerCase()
+        );
+        const extras =
+            kind === "receiver"
+                ? clientExtrasFromForm(values, previous)
+                : {};
+        setParties(
+            await saveParty(kind, {
+                ...party,
+                ...extras,
+            })
+        );
         partySaved(kind, party.name);
-    }, [getValues, kind, partySaved]);
+    }, [getValues, kind, parties, partySaved]);
 
     const handlePick = useCallback(
-        (party: SavedParty) => {
+        async (party: SavedParty) => {
             setOpen(false);
+
+            if (kind === "receiver") {
+                const preferences = await readPreferences();
+                applyClientDefaults({
+                    party,
+                    savedInvoices,
+                    preferences,
+                    setValue,
+                    issueDate: getValues("details.invoiceDate") as
+                        | Date
+                        | string
+                        | null,
+                    getInvoiceNumber: () =>
+                        getValues("details.invoiceNumber"),
+                });
+                return;
+            }
+
             /*
-             * `id` is ours, not a form field — spreading it into the form would
-             * put an unknown key into the invoice and fail schema validation on
-             * the way to the PDF.
+             * `id` and client-preference extras are ours, not form fields —
+             * spreading them into the form would fail schema validation.
              */
-            const { id: _id, ...fields } = party;
-            setValue(kind, fields, {
+            setValue(kind, partyToFormFields(party), {
                 shouldDirty: true,
                 shouldValidate: true,
             });
         },
-        [setValue, kind]
+        [setValue, kind, savedInvoices, getValues]
     );
 
     const handleDelete = useCallback(
@@ -175,17 +210,17 @@ const PartyPicker = ({ kind }: { kind: PartyKind }) => {
                             >
                                 <button
                                     type="button"
-                                    onClick={() => handlePick(party)}
+                                    onClick={() => void handlePick(party)}
                                     className="min-w-0 flex-1 px-2 py-1.5 text-start"
                                 >
                                     <span className="block truncate text-sm font-medium">
                                         {party.name}
                                     </span>
-                                    {(party.city || party.country) && (
+                                    {(party.city || party.country || party.address) && (
                                         <span className="block truncate text-xs text-muted-foreground">
                                             {[party.city, party.country]
                                                 .filter(Boolean)
-                                                .join(", ")}
+                                                .join(", ") || party.address}
                                         </span>
                                     )}
                                 </button>

@@ -15,6 +15,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 // Helpers
 import { formatPriceToString } from "@/lib/helpers";
+import { applyRounding } from "@/lib/invoiceDefaults";
 
 // Types
 import { InvoiceType, ItemType } from "@/types";
@@ -61,6 +62,11 @@ export const ChargesContextProvider = ({ children }: ChargesContextProps) => {
 
     const currency = useWatch({
         name: `details.currency`,
+        control,
+    });
+
+    const rounding = useWatch({
+        name: `details.rounding`,
         control,
     });
 
@@ -219,6 +225,14 @@ export const ChargesContextProvider = ({ children }: ChargesContextProps) => {
             setValue("details.shippingDetails.cost", shippingCost);
         }
 
+        if (
+            rounding?.mode &&
+            rounding.mode !== "none" &&
+            rounding.target === "invoice"
+        ) {
+            total = applyRounding(total, rounding.mode);
+        }
+
         setTotalAmount(total);
 
         setValue("details.discountDetails.amountType", discountAmountType);
@@ -226,7 +240,7 @@ export const ChargesContextProvider = ({ children }: ChargesContextProps) => {
         setValue("details.shippingDetails.costType", shippingCostType);
 
         setValue("details.totalAmount", total);
-        
+
         if (totalInWordsSwitch) {
             setValue("details.totalAmountInWords", formatPriceToString(total, getValues("details.currency")));
         } else {
@@ -251,6 +265,8 @@ export const ChargesContextProvider = ({ children }: ChargesContextProps) => {
         taxType,
         shippingType,
         totalInWordsSwitch,
+        rounding?.mode,
+        rounding?.target,
         // read via getValues inside, but a change must still recalculate
         currency,
         setValue,

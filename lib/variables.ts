@@ -194,6 +194,9 @@ export const FORM_DEFAULT_VALUES = {
     country: "",
     email: "",
     phone: "",
+    companyCode: "",
+    vatCode: "",
+    useSimpleAddress: false,
     customInputs: [],
   },
   receiver: {
@@ -204,6 +207,9 @@ export const FORM_DEFAULT_VALUES = {
     country: "",
     email: "",
     phone: "",
+    companyCode: "",
+    vatCode: "",
+    useSimpleAddress: false,
     customInputs: [],
   },
   details: {
@@ -215,13 +221,18 @@ export const FORM_DEFAULT_VALUES = {
       {
         name: "",
         description: "",
-        quantity: 0,
+        quantity: 1,
         unitPrice: 0,
         total: 0,
       },
     ],
     currency: "USD",
     language: "English",
+    quantityUnit: "",
+    rounding: {
+      target: "line" as const,
+      mode: "none" as const,
+    },
     taxDetails: {
       amount: 0,
       amountType: "amount",
@@ -267,6 +278,9 @@ export const FORM_FILL_VALUES = {
     country: "USA",
     email: "johndoe@example.com",
     phone: "123-456-7890",
+    companyCode: "",
+    vatCode: "",
+    useSimpleAddress: false,
   },
   receiver: {
     name: "Jane Smith",
@@ -276,6 +290,9 @@ export const FORM_FILL_VALUES = {
     country: "Canada",
     email: "janesmith@example.com",
     phone: "987-654-3210",
+    companyCode: "",
+    vatCode: "",
+    useSimpleAddress: false,
   },
   details: {
     invoiceLogo: "",
@@ -307,6 +324,11 @@ export const FORM_FILL_VALUES = {
     ],
     currency: "USD",
     language: "English",
+    quantityUnit: "",
+    rounding: {
+      target: "line" as const,
+      mode: "none" as const,
+    },
     taxDetails: {
       amount: 15,
       amountType: "percentage",

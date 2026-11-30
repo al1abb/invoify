@@ -113,8 +113,8 @@ const WizardProgress = () => {
                         items.every(
                             (item) =>
                                 filled(item?.name) &&
-                                Number(item?.quantity) > 0 &&
-                                Number(item?.unitPrice) > 0
+                                Number(item?.quantity) !== 0 &&
+                                Number(item?.unitPrice) !== 0
                         ),
                     isStarted: items.some((item) => filled(item?.name)),
                 };

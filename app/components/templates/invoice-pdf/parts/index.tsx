@@ -152,7 +152,7 @@ export function PartyBlock({
     /** Which party this is, for click-to-edit. */
     field?: "sender" | "receiver";
 }) {
-    const { scale, locale } = ctx;
+    const { scale, labels } = ctx;
     return (
         <div
             className={align === "right" ? "text-end" : ""}
@@ -172,10 +172,27 @@ export function PartyBlock({
                 className={`${scale.body} mt-1 not-italic leading-relaxed text-gray-600`}
             >
                 {party.address}
-                {party.address && <br />}
+                {party.address &&
+                    (party.zipCode || party.city || party.country) && <br />}
                 {[party.zipCode, party.city].filter(Boolean).join(", ")}
-                <br />
-                {party.country}
+                {party.country && (
+                    <>
+                        {(party.zipCode || party.city) && <br />}
+                        {party.country}
+                    </>
+                )}
+                {party.companyCode && (
+                    <>
+                        <br />
+                        {labels.companyCode}: {party.companyCode}
+                    </>
+                )}
+                {party.vatCode && (
+                    <>
+                        <br />
+                        {labels.vatCode}: {party.vatCode}
+                    </>
+                )}
                 {party.email && (
                     <>
                         <br />
@@ -248,6 +265,8 @@ export function ItemsTable({ ctx, variant = "rule" }: ItemsTableProps) {
     const { details } = data;
 
     const headFilled = variant === "filled";
+    const qtyUnit = details.quantityUnit?.trim();
+    const qtyLabel = qtyUnit ? `${labels.qty} (${qtyUnit})` : labels.qty;
 
     return (
         <table className="w-full border-collapse">
@@ -259,10 +278,10 @@ export function ItemsTable({ ctx, variant = "rule" }: ItemsTableProps) {
                             : undefined
                     }
                 >
-                    {[labels.item, labels.qty, labels.rate, labels.amount].map(
+                    {[labels.item, qtyLabel, labels.rate, labels.amount].map(
                         (h, i) => (
                             <th
-                                key={h}
+                                key={`${h}-${i}`}
                                 className={[
                                     scale.label,
                                     "font-semibold uppercase tracking-wider",

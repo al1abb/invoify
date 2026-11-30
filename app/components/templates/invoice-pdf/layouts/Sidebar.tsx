@@ -59,16 +59,44 @@ export default function Sidebar(props: TemplateProps) {
                         style={{ color: onAccent, opacity: 0.85 }}
                     >
                         {data.sender.address}
-                        <br />
+                        {(data.sender.zipCode ||
+                            data.sender.city ||
+                            data.sender.country) && <br />}
                         {[data.sender.zipCode, data.sender.city]
                             .filter(Boolean)
                             .join(", ")}
-                        <br />
-                        {data.sender.country}
-                        <br />
-                        {data.sender.email}
-                        <br />
-                        {data.sender.phone}
+                        {data.sender.country && (
+                            <>
+                                {(data.sender.zipCode || data.sender.city) && (
+                                    <br />
+                                )}
+                                {data.sender.country}
+                            </>
+                        )}
+                        {data.sender.companyCode && (
+                            <>
+                                <br />
+                                {labels.companyCode}: {data.sender.companyCode}
+                            </>
+                        )}
+                        {data.sender.vatCode && (
+                            <>
+                                <br />
+                                {labels.vatCode}: {data.sender.vatCode}
+                            </>
+                        )}
+                        {data.sender.email && (
+                            <>
+                                <br />
+                                {data.sender.email}
+                            </>
+                        )}
+                        {data.sender.phone && (
+                            <>
+                                <br />
+                                {data.sender.phone}
+                            </>
+                        )}
                     </address>
 
                     {railRow(labels.invoiceNumber, data.details.invoiceNumber)}

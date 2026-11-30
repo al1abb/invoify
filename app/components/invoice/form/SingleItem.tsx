@@ -21,6 +21,7 @@ import { useTranslationContext } from "@/contexts/TranslationContext";
 
 // Utils
 import { cn } from "@/lib/utils";
+import { applyRounding } from "@/lib/invoiceDefaults";
 
 // Icons
 import { ChevronDown, ChevronUp, GripVertical, Trash2 } from "lucide-react";
@@ -78,13 +79,30 @@ const SingleItem = ({
         control,
     });
 
+    const quantityUnit = useWatch({
+        name: `details.quantityUnit`,
+        control,
+    });
+
+    const rounding = useWatch({
+        name: `details.rounding`,
+        control,
+    });
+
     useEffect(() => {
         // Calculate total when rate or quantity changes
         if (rate != undefined && quantity != undefined) {
-            const calculatedTotal = (rate * quantity).toFixed(2);
-            setValue(`${name}[${index}].total`, calculatedTotal);
+            let calculated = Number(rate) * Number(quantity);
+            if (
+                rounding?.mode &&
+                rounding.mode !== "none" &&
+                rounding.target === "line"
+            ) {
+                calculated = applyRounding(calculated, rounding.mode);
+            }
+            setValue(`${name}[${index}].total`, calculated.toFixed(2));
         }
-    }, [rate, quantity]);
+    }, [rate, quantity, rounding?.mode, rounding?.target, name, index, setValue]);
 
     // DnD
     const {
@@ -180,7 +198,11 @@ const SingleItem = ({
                     <FormInput
                         name={`${name}[${index}].quantity`}
                         type="number"
-                        label={_t("form.steps.lineItems.quantity")}
+                        label={
+                            quantityUnit?.trim()
+                                ? `${_t("form.steps.lineItems.quantity")} (${quantityUnit.trim()})`
+                                : _t("form.steps.lineItems.quantity")
+                        }
                         placeholder={_t("form.steps.lineItems.quantity")}
                         vertical
                     />
