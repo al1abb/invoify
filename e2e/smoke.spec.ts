@@ -905,6 +905,41 @@ test.describe("invoice builder", () => {
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
 
+    test("account branch and SWIFT code reach the invoice", async ({ page }) => {
+        const problems: string[] = [];
+        collectProblems(page, problems);
+
+        // The seeded draft has neither field, like any invoice saved before
+        // they existed, so this also covers loading one of those.
+        await seedDraft(page);
+        await page.goto("/en?step=payment");
+
+        const payment = "details.paymentInformation";
+        await expect(
+            page.locator(`input[name="${payment}.accountNumber"]`)
+        ).toHaveValue("445566998877");
+
+        const branch = page.locator(`input[name="${payment}.accountBranch"]`);
+        const swift = page.locator(`input[name="${payment}.swiftCode"]`);
+        await expect(branch).toHaveValue("");
+        await expect(swift).toHaveValue("");
+        await expect(page.getByText("(Optional)")).toHaveCount(2);
+
+        await branch.fill("Riverside");
+        await swift.fill("BANKUS33XXX");
+
+        // The preview sits behind a sheet on mobile.
+        if (page.viewportSize()!.width >= 1280) {
+            const block = page.locator(
+                `.invoice-live-preview [data-edit-field="${payment}.bankName"]`
+            );
+            await expect(block).toContainText("Branch: Riverside");
+            await expect(block).toContainText("SWIFT code: BANKUS33XXX");
+        }
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
     test("payment term presets fill the field", async ({ page }) => {
         const problems: string[] = [];
         collectProblems(page, problems);

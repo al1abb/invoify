@@ -62,7 +62,10 @@
         "heading": "פרטי תשלום",
         "bankName": "שם הבנק",
         "accountName": "שם החשבון",
-        "accountNumber": "מספר חשבון"
+        "accountNumber": "מספר חשבון",
+        "accountBranch": "סניף הבנק",
+        "swiftCode": "קוד SWIFT",
+        "optional": "אופציונלי"
       },
       "summary": {
         "heading": "סיכום",
@@ -200,6 +203,8 @@
     "bankName": "בנק",
     "accountName": "שם החשבון",
     "accountNumber": "מספר חשבון",
+    "accountBranch": "סניף",
+    "swiftCode": "קוד SWIFT",
     "contactHeading": "לשאלות בנוגע לחשבונית זו, ניתן לפנות לפרטי הקשר הבאים:",
     "logoAlt": "הלוגו של {name}",
     "signatureAlt": "החתימה של {name}"

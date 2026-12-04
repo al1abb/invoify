@@ -55,7 +55,10 @@
         "heading": "Informacije o plaćanju",
         "bankName": "Ime Banke",
         "accountName": "Naziv naloga",
-        "accountNumber": "Broj računa"
+        "accountNumber": "Broj računa",
+        "accountBranch": "Filijala banke",
+        "swiftCode": "SWIFT kod",
+        "optional": "Opciono"
       },
       "summary": {
         "heading": "Rezime",

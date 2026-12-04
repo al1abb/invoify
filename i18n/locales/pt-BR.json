@@ -62,7 +62,10 @@
         "heading": "Informações de Pagamento",
         "bankName": "Nome do Banco",
         "accountName": "Nome da Conta",
-        "accountNumber": "Número da Conta"
+        "accountNumber": "Número da Conta",
+        "accountBranch": "Agência",
+        "swiftCode": "Código SWIFT",
+        "optional": "Opcional"
       },
       "summary": {
         "heading": "Resumo",
@@ -136,6 +139,8 @@
     "bankName": "Banco",
     "accountName": "Titular da conta",
     "accountNumber": "N.º da conta",
+    "accountBranch": "Agência",
+    "swiftCode": "Código SWIFT",
     "contactHeading": "Em caso de dúvidas sobre esta fatura, utilize os seguintes contatos:",
     "logoAlt": "Logotipo de {name}",
     "signatureAlt": "Assinatura de {name}"

@@ -55,7 +55,10 @@
         "heading": "Zahlungsinformationen",
         "bankName": "Bank",
         "accountName": "Kontoinhaber",
-        "accountNumber": "Kontonummer"
+        "accountNumber": "Kontonummer",
+        "accountBranch": "Bankfiliale",
+        "swiftCode": "SWIFT-Code",
+        "optional": "Optional"
       },
       "summary": {
         "heading": "Zusammenfassung",
@@ -129,6 +132,8 @@
     "bankName": "Bank",
     "accountName": "Kontoinhaber",
     "accountNumber": "Kontonummer",
+    "accountBranch": "Filiale",
+    "swiftCode": "SWIFT-Code",
     "contactHeading": "Bei Fragen zu dieser Rechnung verwenden Sie bitte die folgenden Kontaktdaten:",
     "logoAlt": "Logo von {name}",
     "signatureAlt": "Unterschrift von {name}"

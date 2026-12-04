@@ -134,6 +134,10 @@ const PaymentInformationSchema = z.object({
     bankName: fieldValidators.stringMin1,
     accountName: fieldValidators.stringMin1,
     accountNumber: fieldValidators.stringMin1,
+    // Optional: not every transfer needs them, and invoices saved or exported
+    // before these fields existed must keep validating.
+    accountBranch: fieldValidators.stringOptional,
+    swiftCode: fieldValidators.stringOptional,
 });
 
 const DiscountDetailsSchema = z.object({

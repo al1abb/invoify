@@ -62,7 +62,10 @@
         "heading": "Ödəniş məlumatları",
         "bankName": "Bankın adı",
         "accountName": "Hesabın adı",
-        "accountNumber": "Hesab nömrəsi"
+        "accountNumber": "Hesab nömrəsi",
+        "accountBranch": "Bank filialı",
+        "swiftCode": "SWIFT kodu",
+        "optional": "İstəyə bağlı"
       },
       "summary": {
         "heading": "Yekun",
@@ -200,6 +203,8 @@
     "bankName": "Bank",
     "accountName": "Hesabın adı",
     "accountNumber": "Hesab No.",
+    "accountBranch": "Filial",
+    "swiftCode": "SWIFT kodu",
     "contactHeading": "Bu qaimə ilə bağlı sualınız varsa, aşağıdakı əlaqə məlumatlarından istifadə edin:",
     "logoAlt": "{name} loqosu",
     "signatureAlt": "{name} imzası"

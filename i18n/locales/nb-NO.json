@@ -55,7 +55,10 @@
         "heading": "Betalingsinformasjon",
         "bankName": "Banknavn",
         "accountName": "Kontonavn",
-        "accountNumber": "Kontonummer"
+        "accountNumber": "Kontonummer",
+        "accountBranch": "Bankfilial",
+        "swiftCode": "SWIFT-kode",
+        "optional": "Valgfritt"
       },
       "summary": {
         "heading": "Sammendrag",
@@ -129,6 +132,8 @@
     "bankName": "Bank",
     "accountName": "Kontonavn",
     "accountNumber": "Kontonummer",
+    "accountBranch": "Filial",
+    "swiftCode": "SWIFT-kode",
     "contactHeading": "Har du spørsmål om denne fakturaen, bruk kontaktinformasjonen nedenfor:",
     "logoAlt": "Logo til {name}",
     "signatureAlt": "Signatur til {name}"

@@ -55,7 +55,10 @@
         "heading": "معلومات الدفع",
         "bankName": "اسم البنك",
         "accountName": "اسم الحساب",
-        "accountNumber": "رقم الحساب"
+        "accountNumber": "رقم الحساب",
+        "accountBranch": "فرع البنك",
+        "swiftCode": "رمز السويفت",
+        "optional": "اختياري"
       },
       "summary": {
         "heading": "الملخص",
@@ -118,6 +121,8 @@
     "bankName": "البنك",
     "accountName": "اسم الحساب",
     "accountNumber": "رقم الحساب",
+    "accountBranch": "الفرع",
+    "swiftCode": "رمز السويفت",
     "contactHeading": "لأي استفسار بخصوص هذه الفاتورة، يرجى استخدام بيانات التواصل التالية:",
     "logoAlt": "شعار {name}",
     "signatureAlt": "توقيع {name}"

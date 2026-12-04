@@ -62,7 +62,10 @@
         "heading": "Payment Information",
         "bankName": "Bank Name",
         "accountName": "Account Name",
-        "accountNumber": "Account Number"
+        "accountNumber": "Account Number",
+        "accountBranch": "Account Branch",
+        "swiftCode": "SWIFT Code",
+        "optional": "Optional"
       },
       "summary": {
         "heading": "Summary",
@@ -200,6 +203,8 @@
     "bankName": "Bank",
     "accountName": "Account name",
     "accountNumber": "Account no",
+    "accountBranch": "Branch",
+    "swiftCode": "SWIFT code",
     "contactHeading": "If you have any questions concerning this invoice, use the following contact information:",
     "logoAlt": "Logo of {name}",
     "signatureAlt": "Signature of {name}"

@@ -55,7 +55,10 @@
         "heading": "Informasi Pembayaran",
         "bankName": "Nama Bank",
         "accountName": "Nama Rekening",
-        "accountNumber": "Nomor Rekening"
+        "accountNumber": "Nomor Rekening",
+        "accountBranch": "Cabang Bank",
+        "swiftCode": "Kode SWIFT",
+        "optional": "Opsional"
       },
       "summary": {
         "heading": "Ringkasan",
@@ -129,6 +132,8 @@
     "bankName": "Bank",
     "accountName": "Nama rekening",
     "accountNumber": "No. rekening",
+    "accountBranch": "Cabang",
+    "swiftCode": "Kode SWIFT",
     "contactHeading": "Jika ada pertanyaan mengenai faktur ini, gunakan informasi kontak berikut:",
     "logoAlt": "Logo {name}",
     "signatureAlt": "Tanda tangan {name}"

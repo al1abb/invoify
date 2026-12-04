@@ -55,7 +55,10 @@
         "heading": "Informació de pagament",
         "bankName": "Nom del banc",
         "accountName": "Nom del compte",
-        "accountNumber": "Número del compte"
+        "accountNumber": "Número del compte",
+        "accountBranch": "Sucursal del banc",
+        "swiftCode": "Codi SWIFT",
+        "optional": "Opcional"
       },
       "summary": {
         "heading": "Sumari",
@@ -129,6 +132,8 @@
     "bankName": "Banc",
     "accountName": "Titular del compte",
     "accountNumber": "Núm. de compte",
+    "accountBranch": "Sucursal",
+    "swiftCode": "Codi SWIFT",
     "contactHeading": "Si teniu cap pregunta sobre aquesta factura, feu servir les dades de contacte següents:",
     "logoAlt": "Logotip de {name}",
     "signatureAlt": "Signatura de {name}"

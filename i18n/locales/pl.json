@@ -55,7 +55,10 @@
         "heading": "Informacje o płatności",
         "bankName": "Nazwa banku",
         "accountName": "Nazwa konta",
-        "accountNumber": "Numer konta"
+        "accountNumber": "Numer konta",
+        "accountBranch": "Oddział banku",
+        "swiftCode": "Kod SWIFT",
+        "optional": "Opcjonalnie"
       },
       "summary": {
         "heading": "Podsumowanie",
@@ -129,6 +132,8 @@
     "bankName": "Bank",
     "accountName": "Nazwa rachunku",
     "accountNumber": "Nr rachunku",
+    "accountBranch": "Oddział",
+    "swiftCode": "Kod SWIFT",
     "contactHeading": "W razie pytań dotyczących tej faktury prosimy o kontakt:",
     "logoAlt": "Logo {name}",
     "signatureAlt": "Podpis {name}"
