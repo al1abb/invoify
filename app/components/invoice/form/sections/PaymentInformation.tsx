@@ -30,6 +30,20 @@ const PaymentInformation = () => {
                     placeholder={_t("form.steps.paymentInfo.accountNumber")}
                     vertical
                 />
+                <FormInput
+                    name="details.paymentInformation.accountBranch"
+                    label={_t("form.steps.paymentInfo.accountBranch")}
+                    labelHelper={`(${_t("form.steps.paymentInfo.optional")})`}
+                    placeholder={_t("form.steps.paymentInfo.accountBranch")}
+                    vertical
+                />
+                <FormInput
+                    name="details.paymentInformation.swiftCode"
+                    label={_t("form.steps.paymentInfo.swiftCode")}
+                    labelHelper={`(${_t("form.steps.paymentInfo.optional")})`}
+                    placeholder={_t("form.steps.paymentInfo.swiftCode")}
+                    vertical
+                />
             </div>
         </section>
     );

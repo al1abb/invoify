@@ -55,7 +55,10 @@
         "heading": "支付信息",
         "bankName": "银行名称",
         "accountName": "账户名",
-        "accountNumber": "账号"
+        "accountNumber": "账号",
+        "accountBranch": "开户支行",
+        "swiftCode": "SWIFT 代码",
+        "optional": "选填"
       },
       "summary": {
         "heading": "摘要",

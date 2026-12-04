@@ -55,7 +55,10 @@
         "heading": "Ödeme Bilgileri",
         "bankName": "Banka Adı",
         "accountName": "Hesap Adı",
-        "accountNumber": "Hesap Numarası"
+        "accountNumber": "Hesap Numarası",
+        "accountBranch": "Banka Şubesi",
+        "swiftCode": "SWIFT Kodu",
+        "optional": "İsteğe bağlı"
       },
       "summary": {
         "heading": "Özet",
@@ -129,6 +132,8 @@
     "bankName": "Banka",
     "accountName": "Hesap adı",
     "accountNumber": "Hesap no",
+    "accountBranch": "Şube",
+    "swiftCode": "SWIFT kodu",
     "contactHeading": "Bu faturayla ilgili sorularınız için aşağıdaki iletişim bilgilerini kullanın:",
     "logoAlt": "{name} logosu",
     "signatureAlt": "{name} imzası"

@@ -422,7 +422,15 @@ export function TotalsBlock({
 export function PaymentBlock({ ctx }: { ctx: PartCtx }) {
     const { data, labels, scale, locale } = ctx;
     const pay = data.details.paymentInformation;
-    if (!pay?.bankName && !pay?.accountName && !pay?.accountNumber) return null;
+    if (
+        !pay?.bankName &&
+        !pay?.accountName &&
+        !pay?.accountNumber &&
+        !pay?.accountBranch &&
+        !pay?.swiftCode
+    ) {
+        return null;
+    }
 
     return (
         <div data-edit-field="details.paymentInformation.bankName">
@@ -445,6 +453,16 @@ export function PaymentBlock({ ctx }: { ctx: PartCtx }) {
                 {pay?.accountNumber && (
                     <p className="tabular-nums">
                         {labels.accountNumber}: {pay.accountNumber}
+                    </p>
+                )}
+                {pay?.accountBranch && (
+                    <p>
+                        {labels.accountBranch}: {pay.accountBranch}
+                    </p>
+                )}
+                {pay?.swiftCode && (
+                    <p>
+                        {labels.swiftCode}: {pay.swiftCode}
                     </p>
                 )}
             </div>

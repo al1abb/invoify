@@ -56,6 +56,8 @@ const FormInput = ({
                     <FormControl>
                         <Input
                             {...field}
+                            // Absent in invoices saved before the field existed
+                            value={field.value ?? ""}
                             placeholder={placeholder}
                             className={cn("w-full", className)}
                             {...props}
@@ -87,6 +89,7 @@ const FormInput = ({
                             <FormControl>
                                 <Input
                                     {...field}
+                                    value={field.value ?? ""}
                                     placeholder={placeholder}
                                     className={cn("w-full", className)}
                                     {...props}

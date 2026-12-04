@@ -55,7 +55,10 @@
         "heading": "支払い情報",
         "bankName": "銀行名",
         "accountName": "口座名義",
-        "accountNumber": "口座番号"
+        "accountNumber": "口座番号",
+        "accountBranch": "支店名",
+        "swiftCode": "SWIFTコード",
+        "optional": "任意"
       },
       "summary": {
         "heading": "概要",
