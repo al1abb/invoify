@@ -1293,12 +1293,12 @@ test.describe("invoice builder", () => {
          */
         const swatch = dialog.getByRole("button", { name: "Ink", exact: true });
         expect(await swatch.evaluate(boxShadow)).toContain(
-            "rgba(0, 0, 0, 0.15)"
+            "rgba(0, 0, 0, 0.15) 0px 0px 0px 1px inset"
         );
 
         const badge = dialog.locator('button[aria-pressed="true"] > span.absolute');
         expect(await badge.first().evaluate(boxShadow)).toContain(
-            "rgba(17, 24, 44, 0.06)"
+            "rgba(17, 24, 44, 0.06) 0px 1px 3px 0px"
         );
     });
 
