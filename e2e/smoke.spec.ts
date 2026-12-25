@@ -1639,6 +1639,10 @@ test.describe("east of the server's time zone", () => {
         );
 
         await page.goto("/en");
+        // The draft loads asynchronously; exporting before it lands sends blanks.
+        await expect(page.locator(".invoice-live-preview")).toContainText(
+            "INV0001"
+        );
         await page.getByRole("button", { name: "More actions" }).click();
         await page.getByRole("button", { name: "Export Invoice" }).click();
 
