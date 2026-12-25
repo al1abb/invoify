@@ -1,8 +1,16 @@
 // Variables
-import { EXPORT_INVOICE_API } from "@/lib/variables";
+import { DATE_OPTIONS, EXPORT_INVOICE_API } from "@/lib/variables";
 
 // Types
 import { ExportTypes, InvoiceType } from "@/types";
+
+/**
+ * The form holds Dates at local midnight, and JSON turns those into UTC. East of
+ * the server's time zone that is the day before, so format the day here, where
+ * it was picked. The PDF request already sends dates in this shape.
+ */
+const toCalendarDay = (date: string) =>
+    date && new Date(date).toLocaleDateString("en-US", DATE_OPTIONS);
 
 /**
  * Export an invoice by sending a POST request to the server and initiating the download.
@@ -16,9 +24,18 @@ export const exportInvoice = async (
     exportAs: ExportTypes,
     formValues: InvoiceType
 ) => {
+    const { details } = formValues;
+
     const response = await fetch(`${EXPORT_INVOICE_API}?format=${exportAs}`, {
         method: "POST",
-        body: JSON.stringify(formValues),
+        body: JSON.stringify({
+            ...formValues,
+            details: {
+                ...details,
+                invoiceDate: toCalendarDay(details.invoiceDate),
+                dueDate: toCalendarDay(details.dueDate),
+            },
+        }),
         headers: {
             "Content-Type": "application/json",
         },

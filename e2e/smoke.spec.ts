@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -1602,6 +1604,55 @@ test.describe("invoice builder", () => {
         await expect(page.locator('input[name="sender.name"]')).toHaveValue(
             "Persisted Ltd"
         );
+    });
+});
+
+/*
+ * UTC+14, so the browser is ahead of the server wherever the suite runs. A zone
+ * matching the server's would hide the bug this guards against.
+ */
+test.describe("east of the server's time zone", () => {
+    test.use({ timezoneId: "Pacific/Kiritimati" });
+
+    test("exports keep the calendar day that was picked", async ({ page }) => {
+        test.skip(
+            page.viewportSize()!.width < 1280,
+            "the export menu is part of the desktop preview toolbar"
+        );
+
+        // Local midnight on 1 and 31 March, which is still the day before in UTC.
+        await page.addInitScript(
+            (invoice) => {
+                window.localStorage.setItem(
+                    "invoify:invoiceDraft",
+                    JSON.stringify(invoice)
+                );
+            },
+            {
+                ...SAMPLE_INVOICE,
+                details: {
+                    ...SAMPLE_INVOICE.details,
+                    invoiceDate: "2026-02-28T10:00:00.000Z",
+                    dueDate: "2026-03-30T10:00:00.000Z",
+                },
+            }
+        );
+
+        await page.goto("/en");
+        await page.getByRole("button", { name: "More actions" }).click();
+        await page.getByRole("button", { name: "Export Invoice" }).click();
+
+        const dialog = page.getByRole("dialog", { name: "Export the invoice" });
+        for (const format of ["JSON", "CSV", "XML"]) {
+            const [download] = await Promise.all([
+                page.waitForEvent("download"),
+                dialog.getByRole("button", { name: format }).click(),
+            ]);
+            const file = await readFile(await download.path(), "utf8");
+
+            expect(file, `${format} invoice date`).toContain("March 1, 2026");
+            expect(file, `${format} due date`).toContain("March 31, 2026");
+        }
     });
 });
 
