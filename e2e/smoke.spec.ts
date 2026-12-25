@@ -1271,6 +1271,37 @@ test.describe("invoice builder", () => {
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
 
+    test("gallery swatches and selected badge get their own ring and shadow", async ({
+        page,
+    }) => {
+        await page.goto("/en");
+        await page.locator("nav[aria-label] ol button").nth(1).click();
+
+        const chip = page.getByRole("button", { name: /^Template/ });
+        const thumbnail = page.getByRole("button", { name: /change template/i });
+        await chip.or(thumbnail).first().click();
+
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+
+        const boxShadow = (el: Element) => getComputedStyle(el).boxShadow;
+
+        /*
+         * Tailwind drops a utility it cannot resolve without a word, and both
+         * of these had fallen through: the ring to its default blue, the badge
+         * to a shadow in the card colour, which is white on white.
+         */
+        const swatch = dialog.getByRole("button", { name: "Ink", exact: true });
+        expect(await swatch.evaluate(boxShadow)).toContain(
+            "rgba(0, 0, 0, 0.15) 0px 0px 0px 1px inset"
+        );
+
+        const badge = dialog.locator('button[aria-pressed="true"] > span.absolute');
+        expect(await badge.first().evaluate(boxShadow)).toContain(
+            "rgba(17, 24, 44, 0.06) 0px 1px 3px 0px"
+        );
+    });
+
     test("bill from and bill to sit side by side in the rail", async ({
         page,
     }) => {

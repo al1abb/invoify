@@ -729,7 +729,7 @@ const TemplateGallery = ({ variant = "field" }: TemplateGalleryProps) => {
                                         )}
                                     >
                                         {isSelected && (
-                                            <span className="absolute end-2 top-2 z-10 rounded-full bg-primary p-1 text-primary-foreground shadow-card">
+                                            <span className="absolute end-2 top-2 z-10 rounded-full bg-primary p-1 text-primary-foreground shadow-xs">
                                                 <Check className="h-3.5 w-3.5" />
                                             </span>
                                         )}

@@ -338,7 +338,7 @@ const WizardProgress = () => {
                                      */}
                                     <span
                                         className={cn(
-                                            "line-clamp-3 w-full hyphens-auto break-words text-balance text-center text-xs leading-tight",
+                                            "line-clamp-3 w-full hyphens-auto break-words [text-wrap:balance] text-center text-xs leading-tight",
                                             isActive
                                                 ? "font-semibold text-foreground"
                                                 : cn(

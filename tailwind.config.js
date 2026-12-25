@@ -86,8 +86,19 @@ module.exports = {
                 md: "calc(var(--radius) - 2px)",
                 sm: "calc(var(--radius) - 4px)",
             },
+            // Steps the default scale lacks. Without them `bg-primary/15` and
+            // friends compile to nothing at all, with no warning.
+            opacity: {
+                15: "0.15",
+                85: "0.85",
+            },
+            minHeight: {
+                dvh: "100dvh",
+            },
             boxShadow: {
-                card: "0 1px 2px 0 hsl(224 44% 12% / 0.04), 0 1px 3px 0 hsl(224 44% 12% / 0.06)",
+                // Not `card`: that is also a colour, so `shadow-card` would be
+                // generated a second time as a shadow *colour* and win.
+                xs: "0 1px 2px 0 hsl(224 44% 12% / 0.04), 0 1px 3px 0 hsl(224 44% 12% / 0.06)",
                 "card-hover":
                     "0 4px 6px -1px hsl(224 44% 12% / 0.07), 0 2px 4px -2px hsl(224 44% 12% / 0.05)",
                 elevated:
